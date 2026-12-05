@@ -58,6 +58,7 @@ All commands run inside the deployment and never call the central API.
 
 | Question | Command |
 |---|---|
+| Replay scorecard (coverage, accuracy, balanced accuracy, Brier vs instructor baseline, skill 0-2) | printed by `make diagnose` |
 | Is everything consistent? (hash re-computed from raw snapshots, no leakage, direction rule, model hash, receipts, gaps, conflicting duplicates) | `docker compose exec app make diagnose` (exit 1 on any failure) |
 | Why did event X predict/abstain? Full ordered trace + verification | `docker compose exec app python -m nvda.diagnose evt-0011` |
 | What is serving and where did it come from? | `curl localhost:8000/agent/status` · `docker compose exec app cat /models/current.json /evidence/model_manifest.json` (data_sha256, dvc_md5, mlflow_run_id, gate) |

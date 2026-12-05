@@ -77,6 +77,63 @@ def verify_payload(p: dict, ev: Path, shas: dict[str, str]) -> list[str]:
     return bad
 
 
+def scorecard(final: dict[str, dict], ev: Path) -> dict | None:
+    """Replay scorecard as the spec asks to report it: coverage, accuracy, balanced accuracy, Brier vs the
+    instructor's causal baseline (UP fraction over <=60 visible labels, clipped [0.05, 0.95]) and the
+    2 x clamp(1 - model/baseline) skill score. Truth comes from the LATEST archived snapshot (authoritative,
+    includes repairs); events whose as_of/target bars are not valid there, or INVALID_DATA abstentions, are
+    excluded like the instructor excludes invalid events. Missing/abstained forecasts on clean events score 1."""
+    import numpy as np
+    from sklearn.metrics import balanced_accuracy_score
+
+    from nvda.data import validate_bars
+    from nvda.model import baseline_prob
+
+    snaps = []
+    for f in (ev / "snapshots").glob("*.json"):
+        try:
+            b = json.loads(f.read_text())
+            if b.get("bars"):
+                snaps.append((max(str(x.get("date")) for x in b["bars"]), b["bars"]))
+        except Exception:  # noqa: BLE001
+            pass
+    if not snaps:
+        return None
+    rep = validate_bars(max(snaps, key=lambda s: s[0])[1])
+    df = rep.valid.sort_values("date").reset_index(drop=True)
+    close = dict(zip(df["date"].astype(str), df["close"].astype(float)))
+    dates = list(df["date"].astype(str))
+    ys, ps, bs, n_pred = [], [], [], 0
+    for p in final.values():
+        a, t = p.get("as_of"), p.get("target_date")
+        if p.get("reason_code") == "INVALID_DATA" or a not in close or t not in close:
+            continue
+        y = int(close[t] > close[a])
+        hist = [c for d, c in close.items() if d <= a]
+        labels = np.array([int(hist[i + 1] > hist[i]) for i in range(len(hist) - 1)])
+        bs.append(baseline_prob(labels))
+        if p.get("status") == "PREDICTED" and p.get("probability_up") is not None:
+            ps.append(float(p["probability_up"]))
+            n_pred += 1
+        else:
+            ps.append(None)  # missing/abstained on a clean event -> Brier loss 1
+        ys.append(y)
+    if not ys:
+        return {"scored_events": 0, "note": "no matured clean events yet"}
+    loss = [1.0 if p is None else (p - y) ** 2 for p, y in zip(ps, ys)]
+    bloss = [(b - y) ** 2 for b, y in zip(bs, ys)]
+    mb, bb = float(np.mean(loss)), float(np.mean(bloss))
+    pred_y = [int(p is not None and p > 0.5) for p in ps]
+    out = {"scored_events": len(ys), "coverage": round(n_pred / len(ys), 4),
+           "accuracy": round(float(np.mean([py == y for py, y in zip(pred_y, ys)])), 4),
+           "model_brier": round(mb, 4), "baseline_brier": round(bb, 4),
+           "skill_score_0_2": round(2 * min(max(1 - mb / bb, 0), 1), 4) if bb > 0 else (2.0 if mb == 0 else 0.0),
+           "up_rate": round(float(np.mean(ys)), 4), "truth_snapshot_last_date": dates[-1] if dates else None}
+    if len(set(ys)) == 2:
+        out["balanced_accuracy"] = round(float(balanced_accuracy_score(ys, pred_y)), 4)
+    return out
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("event_id", nargs="?")
@@ -130,6 +187,10 @@ def main(argv: list[str] | None = None) -> int:
     print("drift checks:", {k[1]: v for k, v in acts.items() if k[0] == "DRIFT_CHECK"})
     print("training/retrain:", {f"{k[0]}:{k[1]}": v for k, v in acts.items() if k[0] in ("TRAIN", "RETRAIN", "PROMOTE", "REJECT", "ROLLBACK")})
     print("errors:", {f"{k[0]}:{k[1]}": v for k, v in acts.items() if k[0] == "ERROR"} or "none")
+    try:
+        print("replay scorecard:", json.dumps(scorecard(final, ev)))
+    except Exception as e:  # noqa: BLE001 - reporting must never mask verification results
+        print("replay scorecard: unavailable", repr(e))
     for eid, p in sorted(final.items(), key=lambda x: str(x[0])):
         bad = verify_payload(p, ev, shas)
         if bad:

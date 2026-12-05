@@ -73,7 +73,7 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
 | S28 | `k8s/` deployment with liveness/readiness probes, service, PVC | QC | `kubectl -n nvda get pods` Ready | ✅ kind: pod Ready, probes, 3 PVCs bound (evidence/k8s) |
-| S29 | HPA or manual scale demo (`kubectl scale --replicas=3`), evidence saved | QC | 3 pods Ready | ✅ replaced by persistence + self-heal demo: single replica by design (exactly-once submissions, SQLite RWO), scale 0→1 reloads nvda-v1 with no retrain, deleted pod recreated |
+| S29 | HPA or manual scale demo (`kubectl scale --replicas=3`), evidence saved | QC | 3 pods Ready | ✅ scale to 3 replicas (3/3 Ready, 3 endpoints) and back to 1; persistence + self-heal demo (evidence/k8s) |
 
 ## Evolution log
 - 2026-12-05: initial plan created.

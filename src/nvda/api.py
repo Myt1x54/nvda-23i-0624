@@ -55,7 +55,12 @@ def index():
     return {"service": "NVDA Market Intelligence", "roll_no": get_settings().roll_no, "symbol": "NVDA",
             "state": a.state if a else "STARTING",
             "endpoints": ["/health", "/ready", "/prediction/latest", "/metrics", "/agent/status"],
-            "repo": "https://github.com/Myt1x54/nvda-23i-0624"}
+            "repo": "https://github.com/Myt1x54/nvda-23i-0624", "source_commit": source_commit()}
+
+
+def source_commit() -> str:
+    """Commit the running build came from: Render sets RENDER_GIT_COMMIT, CI/Compose builds pass GIT_COMMIT."""
+    return os.environ.get("RENDER_GIT_COMMIT") or os.environ.get("GIT_COMMIT") or "unknown"
 
 
 @app.get("/health")

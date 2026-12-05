@@ -3,7 +3,9 @@
 ARG BASE=python:3.12-slim
 FROM ${BASE}
 
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src
+# GIT_COMMIT is stamped at build time (CI passes github.sha) so the running API reports the exact source commit.
+ARG GIT_COMMIT=unknown
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/src GIT_COMMIT=${GIT_COMMIT}
 WORKDIR /app
 
 RUN apt-get update && apt-get install -y --no-install-recommends make curl && rm -rf /var/lib/apt/lists/*

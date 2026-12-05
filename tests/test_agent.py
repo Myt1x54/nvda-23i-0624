@@ -223,6 +223,19 @@ def test_replay_with_placeholders_refuses(tmp_path):
     assert a.state == "CONFIG_ERROR" and a.client is None
 
 
+@pytest.mark.parametrize("mode,url,token,session,expected", [
+    ("auto", "https://central.example", "tok", "s-01", "replay"),   # instructor .env without DATA_MODE
+    ("auto", "REPLACE_WITH_INSTRUCTOR_VALUE", "tok", "s-01", "offline"),
+    ("auto", "", "", "", "offline"),
+    ("offline", "https://central.example", "tok", "s-01", "offline"),  # explicit offline always wins
+    ("replay", "", "", "", "replay"),  # explicit replay -> refuses later with CONFIG_ERROR
+])
+def test_data_mode_auto_resolution(mode, url, token, session, expected, tmp_path):
+    s = Settings(data_mode=mode, market_api_url=url, market_api_token=token, session_id=session,
+                 evidence_path=str(tmp_path / "ev"), state_path=str(tmp_path / "st"), models_path=str(tmp_path / "m"))
+    assert s.data_mode == expected
+
+
 def test_offline_mode_never_builds_a_market_client(tmp_path):
     s = Settings(data_mode="offline", market_api_url="http://should-not-be-used", market_api_token="x",
                  evidence_path=str(tmp_path / "ev"), state_path=str(tmp_path / "st"), models_path=str(tmp_path / "m"),

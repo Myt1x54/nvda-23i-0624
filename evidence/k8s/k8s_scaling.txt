@@ -1,0 +1,31 @@
+# Scaling demo on kind (offline mode; no central API) — 2026-12-05T07:36:18Z
+$ kubectl -n nvda scale deploy/nvda-app --replicas=3
+deployment.apps/nvda-app scaled
+Waiting for deployment "nvda-app" rollout to finish: 1 of 3 updated replicas are available...
+Waiting for deployment "nvda-app" rollout to finish: 2 of 3 updated replicas are available...
+deployment "nvda-app" successfully rolled out
+
+$ kubectl -n nvda get deploy,pods -o wide
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES           SELECTOR
+deployment.apps/nvda-app   3/3     3            3           31m   app          nvda-app:local   app=nvda-app
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP            NODE                  NOMINATED NODE   READINESS GATES
+pod/nvda-app-578468576d-fqmvm   1/1     Running   0          7s    10.244.0.14   mlops-control-plane   <none>           <none>
+pod/nvda-app-578468576d-qgvwh   1/1     Running   0          30m   10.244.0.13   mlops-control-plane   <none>           <none>
+pod/nvda-app-578468576d-tjsh9   1/1     Running   0          6s    10.244.0.15   mlops-control-plane   <none>           <none>
+
+$ kubectl -n nvda get endpointslices -l kubernetes.io/service-name=nvda-app
+NAME             ADDRESSTYPE   PORTS   ENDPOINTS                             AGE
+nvda-app-tgzvq   IPv4          8000    10.244.0.13,10.244.0.15,10.244.0.14   31m
+
+== each replica answers /ready via the Service DNS and directly:
+pod/nvda-app-578468576d-fqmvm -> {"ready":true,"model_version":"nvda-v1","state":"IDLE_OFFLINE"}
+pod/nvda-app-578468576d-qgvwh -> {"ready":true,"model_version":"nvda-v1","state":"IDLE_OFFLINE"}
+pod/nvda-app-578468576d-tjsh9 -> {"ready":true,"model_version":"nvda-v1","state":"IDLE_OFFLINE"}
+via service http://nvda-app.nvda:8000/health -> {"status":"ok","roll_no":"23I-0624"}
+
+== scale back to 1 (replay mode must run a single agent: exactly-once submissions, SQLite on RWO volume)
+deployment.apps/nvda-app scaled
+deployment "nvda-app" successfully rolled out
+NAME                        READY   STATUS    RESTARTS   AGE
+nvda-app-578468576d-qgvwh   1/1     Running   0          30m
