@@ -96,3 +96,13 @@ All commands run inside the deployment and never call the central API.
 * Render free hosting (D21): ephemeral disk and sleep-on-idle; mitigated by self-ping + cron and by re-training from
   event bars after a restart (B11). Local evidence on Render is lost on restart; central receipts are the record.
 * Single-instance agent (SQLite); not horizontally scalable for submissions by design (exactly-once per event).
+
+## Final commit
+| | |
+|---|---|
+| **Final code commit (SHA)** | `752783882fef894852993d3fe4eb7589e039498b` |
+| CI on that commit | GitHub Actions `ci` run #16: tests, then image build and push to `ghcr.io/myt1x54/nvda-23i-0624:7527838…` succeeded |
+| Deployed on Render | https://nvda-23i-0624.onrender.com (`GET /` with `Accept: application/json` reports `source_commit`) |
+
+A commit cannot contain its own SHA, so this README section is added in a documentation-only commit directly
+after the final code commit. No source, threshold or policy file changes after `7527838`.
