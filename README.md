@@ -53,9 +53,25 @@ Agent `state`: STARTING, CONFIG_ERROR, IDLE_OFFLINE, WAITING, PROCESSING, SUBMIT
 `predictions.jsonl`, `agent_events.jsonl`, `agent_receipts.jsonl`, `snapshots/<event>.json` (raw received),
 `model_manifest.json`, `data_versions.json`, `model_selection.json`.
 
+## Diagnosis runbook (challenge prep: "diagnose and verify against your own work")
+All commands run inside the deployment and never call the central API.
+
+| Question | Command |
+|---|---|
+| Is everything consistent? (hash re-computed from raw snapshots, no leakage, direction rule, model hash, receipts, gaps, conflicting duplicates) | `docker compose exec app make diagnose` (exit 1 on any failure) |
+| Why did event X predict/abstain? Full ordered trace + verification | `docker compose exec app python -m nvda.diagnose evt-0011` |
+| What is serving and where did it come from? | `curl localhost:8000/agent/status` · `docker compose exec app cat /models/current.json /evidence/model_manifest.json` (data_sha256, dvc_md5, mlflow_run_id, gate) |
+| Did drift fire and what did it trigger? | Grafana `NVDA Market Intelligence - Operations` (PSI per feature, retrains by outcome) · `grep DRIFT_CHECK /evidence/agent_events.jsonl` |
+| Were alerts delivered? | `curl -s localhost:9093/api/v2/alerts` · Slack `#all-nvda-23i-0624` · `evidence/slack/` |
+| Reproduce/verify the model | `make train` (MLflow `nvda-direction`, lineage in `evidence/mlflow_runs.json`) · `dvc status` / `dvc pull` |
+| Failure behaviour is tested | `make test`, which covers: malformed bars, wrong token, 503 retry with identical payload, stale 409, outage, mismatched snapshot, restart without resubmission, restart on empty disk (B11), corrupt model store (B12), drift→retrain→gate |
+
 ## Limitations (commercial)
 * Daily direction is close to random: out-of-sample skill vs the 60-label baseline is ~+1% Brier; AUC ≈ 0.48.
   Probabilities stay near the base rate by design. **No guarantee of returns.**
 * Depends on timely, correct bars from the market API; invalid as-of bars produce explicit abstentions.
-* Drift thresholds are fixed heuristics (PSI 0.25, Brier margin 0.03) and need ≥20 bars / ≥15 matured labels.
+* Drift thresholds are fixed heuristics (per-feature PSI p99: ret_1 0.85, abs_ret 0.80, vol_rel 1.70; Brier margin 0.03)
+  and need ≥20 bars / ≥15 matured labels.
+* Render free hosting (D21): ephemeral disk and sleep-on-idle; mitigated by self-ping + cron and by re-training from
+  event bars after a restart (B11). Local evidence on Render is lost on restart; central receipts are the record.
 * Single-instance agent (SQLite); not horizontally scalable for submissions by design (exactly-once per event).

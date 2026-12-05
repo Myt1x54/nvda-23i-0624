@@ -111,6 +111,24 @@ def test_restart_mid_session_on_empty_disk_still_predicts(tmp_path, mock):
     assert a.model is not None
 
 
+def test_diagnose_verifies_evidence_and_detects_tampering(tmp_path, mock, capsys):
+    from nvda import diagnose
+    srv, client = mock
+    a = make_agent(tmp_path, client)
+    a.on_waiting()
+    for _ in range(4):
+        step(srv, client, a)
+    ev, models = str(tmp_path / "ev"), str(tmp_path / "models")
+    assert diagnose.main(["--evidence", ev, "--models", models]) == 0
+    assert diagnose.main(["evt-0003", "--evidence", ev, "--models", models]) == 0
+    assert "INVALID_DATA" in capsys.readouterr().out
+    snap = tmp_path / "ev" / "snapshots" / "evt-0002.json"
+    body = json.loads(snap.read_text())
+    body["bars"][-1]["close"] = body["bars"][-1]["close"] + 1.0  # tamper with archived input
+    snap.write_text(json.dumps(body))
+    assert diagnose.main(["--evidence", ev, "--models", models]) == 1
+
+
 def test_wrong_token_is_config_error_and_never_submits(tmp_path, mock):
     srv, client = mock
     s = Settings(roll_no="23I-0624", data_mode="replay", market_api_url="http://testserver", market_api_token="WRONG",

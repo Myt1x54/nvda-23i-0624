@@ -1,8 +1,11 @@
 # Run inside the deployment: `docker compose exec app make test` / `make train`
-.PHONY: test train up down logs
+.PHONY: test train diagnose up down logs
 
 test:
 	python -m pytest -q tests
+
+diagnose:
+	python -m nvda.diagnose
 
 train:
 	python -m nvda.train_cli
