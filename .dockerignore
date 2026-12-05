@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+**/__pycache__
+.pytest_cache
+.dvc/cache
+dvc-storage
+mlruns
+state
+models
+evidence/*.jsonl
+evidence/snapshots

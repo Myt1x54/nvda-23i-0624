@@ -1,0 +1,5 @@
+{
+  "v1": {"path": "data/v1/nvda.csv", "rows": 1139, "first_date": "2013-02-08", "last_date": "2017-08-16", "md5": "720d63f55da5f74ea9c97db3c9a618cd", "sha256": "e6c98b8afb0b2fe1812d5d50147323011ee307e9bd30b9636158832db1469904", "note": "initial training snapshot = dev CSV minus last 120 rows"},
+  "v2": {"path": "data/nvda.csv", "rows": 1259, "first_date": "2013-02-08", "last_date": "2018-02-07", "md5": "42b763422347afac23e5491c4f9b03a7", "sha256": "7d6111d0d9ec78b6b310038e1a65dd78ac76769dde5d3c96e46cdef531e17d48", "note": "changed snapshot = full dev CSV"},
+  "remote": "dvc-storage (local DVC remote committed in repo; restore with: dvc pull)"
+}

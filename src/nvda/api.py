@@ -1,0 +1,64 @@
+"""Student-hosted REST API (port 8000). Starts the agent automatically on startup (no manual commands)."""
+from __future__ import annotations
+
+import logging
+import threading
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI
+from fastapi.responses import JSONResponse, PlainTextResponse
+from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
+
+from nvda.agent import Agent
+from nvda.config import get_settings
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+_agent: Agent | None = None
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    global _agent
+    s = get_settings()
+    _agent = Agent(s)
+    if s.agent_enabled:
+        threading.Thread(target=_agent.run, daemon=True, name="agent").start()
+    yield
+    _agent.stop()
+
+
+app = FastAPI(title="NVDA Market Intelligence", version="1.0", lifespan=lifespan)
+
+
+@app.get("/health")
+def health():
+    return {"status": "ok", "roll_no": get_settings().roll_no}
+
+
+@app.get("/ready")
+def ready():
+    a = _agent
+    ok = bool(a and a.model is not None and a.state not in ("CONFIG_ERROR", "ERROR"))
+    body = {"ready": ok, "model_version": (a.manifest or {}).get("model_version") if a else None,
+            "state": a.state if a else None}
+    return JSONResponse(body, status_code=200 if ok else 503)
+
+
+@app.get("/prediction/latest")
+def prediction_latest():
+    if not _agent or not _agent.latest_prediction:
+        return JSONResponse({"error_code": "NOT_FOUND", "message": "no prediction attempted yet"}, status_code=404)
+    return _agent.latest_prediction
+
+
+@app.get("/agent/status")
+def agent_status():
+    if not _agent:
+        return {"roll_no": get_settings().roll_no, "last_event_id": None, "state": "STARTING", "last_action": None,
+                "model_version": None, "drift_detected": False, "last_receipt_id": None}
+    return _agent.status()
+
+
+@app.get("/metrics")
+def metrics():
+    return PlainTextResponse(generate_latest(), media_type=CONTENT_TYPE_LATEST)

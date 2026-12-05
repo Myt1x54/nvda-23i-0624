@@ -1,0 +1,63 @@
+name: nvda
+
+x-app-env: &app-env
+  ROLL_NO: ${ROLL_NO:-23I-0624}
+  DATA_MODE: ${DATA_MODE:-offline}
+  DATASET_PATH: ${DATASET_PATH:-/data/nvda.csv}
+  MARKET_API_URL: ${MARKET_API_URL:-}
+  MARKET_API_TOKEN: ${MARKET_API_TOKEN:-}
+  SESSION_ID: ${SESSION_ID:-}
+  POLL_SECONDS: ${POLL_SECONDS:-5}
+  BARS_LIMIT: ${BARS_LIMIT:-750}
+  EVIDENCE_PATH: ${EVIDENCE_PATH:-/evidence}
+  STATE_PATH: /state
+  MODELS_PATH: /models
+  MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
+
+services:
+  app:
+    build: .
+    image: nvda-app:local
+    environment: *app-env
+    ports: ["8000:8000"]
+    volumes:
+      - ./data:/data:ro
+      - evidence:/evidence
+      - state:/state
+      - models:/models
+    depends_on:
+      mlflow:
+        condition: service_started
+    restart: unless-stopped
+
+  mlflow:
+    image: ghcr.io/mlflow/mlflow:v3.18.0
+    command: >
+      mlflow server --host 0.0.0.0 --port 5000
+      --backend-store-uri sqlite:////mlflow/mlflow.db
+      --artifacts-destination /mlflow/artifacts --serve-artifacts
+      --allowed-hosts "*"
+    ports: ["5000:5000"]
+    volumes: [mlflow-data:/mlflow]
+    restart: unless-stopped
+
+  # dev only: `docker compose --profile dev up -d` and set MARKET_API_URL=http://mock-market:9000
+  mock-market:
+    image: nvda-app:local
+    profiles: ["dev"]
+    command: ["uvicorn", "mock_market.server:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      PYTHONPATH: /app:/app/src
+      MOCK_CSV: /data/nvda.csv
+      MOCK_TOKEN: dev-token
+      MOCK_SESSION: mock-01
+      MOCK_WARMUP: "1000"
+      MOCK_EVENTS: "40"
+    ports: ["9000:9000"]
+    volumes: ["./data:/data:ro"]
+
+volumes:
+  evidence:
+  state:
+  models:
+  mlflow-data:
