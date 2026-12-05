@@ -1,0 +1,26 @@
+# secrets
+.env
+*.secret
+monitoring/alertmanager/slack_url
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+
+# runtime state (lives in docker volumes)
+/state/
+/models/
+mlruns/
+mlartifacts/
+mlflow.db
+
+# evidence: raw runtime output is git-ignored; curated exports are committed under evidence/export/
+/evidence/*.jsonl
+/evidence/snapshots/
+
+# claude local
+.claude/settings.local.json
