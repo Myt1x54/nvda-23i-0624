@@ -97,6 +97,20 @@ def test_repeated_poll_and_restart_do_not_resubmit(tmp_path, mock):
     assert b.store.get_event("mock-01", sess["event_id"])["state"] == "ACCEPTED"
 
 
+def test_restart_mid_session_on_empty_disk_still_predicts(tmp_path, mock):
+    """B11: an ephemeral host (Render free) can restart during OPEN with no model and no warm-up."""
+    srv, client = mock
+    sess = client.post("/mock/advance").json()
+    while sess["phase"] != "OPEN":
+        sess = client.post("/mock/advance").json()
+    a = make_agent(tmp_path, client)  # brand-new empty volumes, warm-up never ran
+    assert not a.load_model()
+    a.on_open(sess)
+    pred = client.get("/mock/state").json()["predictions"][sess["event_id"]]
+    assert pred["status"] == "PREDICTED" and pred["reason_code"] == "OK"
+    assert a.model is not None
+
+
 def test_transient_503_is_retried_with_identical_payload(tmp_path, mock):
     srv, client = mock
     srv.CFG["fail_503_every"] = 1

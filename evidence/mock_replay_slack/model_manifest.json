@@ -1,0 +1,48 @@
+{
+ "kind": "logreg",
+ "model_sha256": "388d9683916276dd1d6b6b4175898022e0f65df6f5c504684957b3fb82814148",
+ "trained_through": "2017-03-07",
+ "label_cutoff": "2017-03-06",
+ "n_train": 726,
+ "data_sha256": "8c5180db8a04cd1bcdafe8f2312785d76ad54d9823699cf40cb25bc7246a130e",
+ "data_version": "replay-evt-0026",
+ "holdout_metrics": {
+  "brier": 0.24978379818932897,
+  "log_loss": 0.6925719030404901,
+  "accuracy": 0.55,
+  "n": 60,
+  "up_rate": 0.55,
+  "balanced_accuracy": 0.5,
+  "auc": 0.3658810325476992,
+  "baseline_brier": 0.2583842592592593
+ },
+ "holdout_start": "2016-12-07",
+ "holdout_end": "2017-03-06",
+ "created_utc": "2026-12-05T06:42:19Z",
+ "model_version": "nvda-v3",
+ "model_path": "/models/nvda-v3/model.joblib",
+ "promoted_utc": "2026-12-05T06:42:20Z",
+ "mlflow_run_id": "71a183aa00a147cba87bc604b3d8cede",
+ "gate": {
+  "passed": true,
+  "checks": {
+   "probabilities_finite_in_range": true,
+   "artifact_hash_stable": true,
+   "beats_baseline": true,
+   "not_worse_than_incumbent": true
+  },
+  "candidate_brier": 0.24978379818932897,
+  "baseline_brier": 0.2583842592592593,
+  "incumbent_brier": null,
+  "candidate_brier_on_incumbent_oos": null,
+  "incumbent_oos_rows": 5,
+  "incumbent_comparison": "skipped_insufficient_oos_rows",
+  "incumbent_version": "nvda-v2",
+  "criteria": {
+   "baseline_tolerance": 0.005,
+   "incumbent_tolerance": 0.0,
+   "holdout": 60,
+   "min_incumbent_oos_rows": 20
+  }
+ }
+}

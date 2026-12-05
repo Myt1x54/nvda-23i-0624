@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import threading
 from contextlib import asynccontextmanager
 
@@ -16,14 +17,32 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 _agent: Agent | None = None
 
 
+def _keepalive(url: str, every: float, stop: threading.Event) -> None:
+    """D21: free hosts (Render) sleep after 15 min without inbound traffic. Ping our own public URL
+    through the host's proxy so the agent loop keeps polling. External cron (GitHub Actions) is the backup."""
+    import httpx
+
+    while not stop.wait(every):
+        try:
+            httpx.get(url.rstrip("/") + "/health", timeout=10)
+        except Exception as e:  # noqa: BLE001 - best effort, never affects the agent
+            logging.getLogger("keepalive").warning("self-ping failed: %r", e)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global _agent
     s = get_settings()
     _agent = Agent(s)
+    stop = threading.Event()
     if s.agent_enabled:
         threading.Thread(target=_agent.run, daemon=True, name="agent").start()
+    url = os.environ.get("KEEPALIVE_URL") or os.environ.get("RENDER_EXTERNAL_URL")  # Render sets the latter itself
+    if url:
+        threading.Thread(target=_keepalive, args=(url, float(os.environ.get("KEEPALIVE_SECONDS", "600")), stop),
+                         daemon=True, name="keepalive").start()
     yield
+    stop.set()
     _agent.stop()
 
 

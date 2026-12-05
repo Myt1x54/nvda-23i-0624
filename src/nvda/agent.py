@@ -270,6 +270,9 @@ class Agent:
         self.store.merge_bars(rep.valid.to_dict("records"), set(rep.valid["date"]), eid)
         df = self.history_df(as_of)
         self.settle_labels(as_of)
+        if self.model is None and len(df) and not self.load_model():
+            # B11: restarted mid-session on an empty disk (e.g. ephemeral host) -> train from this event's bars
+            self.ensure_model(df, data_sha, f"recovery-{eid}")
 
         dd = data_drift(df, (self.manifest or {}).get("trained_through"))
         pdft = performance_drift(self.store.matured(policy.PERF_WINDOW))

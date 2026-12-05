@@ -1,0 +1,18 @@
+# Backup keep-alive for the Render free instance (D21). Set repository variable KEEPALIVE_URL
+# (Settings -> Secrets and variables -> Actions -> Variables) to the public Render URL; no-op when unset.
+name: keepalive
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Ping /health
+        env:
+          URL: ${{ vars.KEEPALIVE_URL }}
+        run: |
+          if [ -z "$URL" ]; then echo "KEEPALIVE_URL not set, skipping"; exit 0; fi
+          curl -fsS --retry 3 --max-time 60 "$URL/health"

@@ -1,0 +1,37 @@
+# Render Blueprint (D21). Free web service running the student API + agent from this repo's Dockerfile.
+# Secrets (MARKET_API_TOKEN, SESSION_ID, MARKET_API_URL) are entered in the Render dashboard (sync: false), never in Git.
+# Free tier limits: sleeps after 15 min idle (kept awake by the in-app self-ping + .github/workflows/keepalive.yml),
+# ephemeral disk (state/evidence lost on restart; the agent re-trains from the event's bars, see B11).
+services:
+  - type: web
+    name: nvda-23i-0624
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: ROLL_NO
+        value: 23I-0624
+      - key: DATA_MODE
+        value: replay
+      - key: POLL_SECONDS
+        value: "5"
+      - key: BARS_LIMIT
+        value: "750"
+      - key: EVIDENCE_PATH
+        value: /tmp/evidence
+      - key: STATE_PATH
+        value: /tmp/state
+      - key: MODELS_PATH
+        value: /tmp/models
+      - key: KEEPALIVE_SECONDS
+        value: "600"
+      - key: MARKET_API_URL
+        sync: false
+      - key: MARKET_API_TOKEN
+        sync: false
+      - key: SESSION_ID
+        sync: false
