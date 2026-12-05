@@ -251,6 +251,9 @@ class Agent:
         t0 = time.time()
         self.state = "PROCESSING"
         eid, as_of, target = sess["event_id"], sess["as_of"], sess.get("next_session")
+        cur_v = self.reg.current_version()
+        if cur_v and cur_v != (self.manifest or {}).get("model_version") and not self._retraining:
+            self.load_model()  # B13: pick up a model promoted outside this loop (e.g. `make train`) before deciding
         r = self.client.bars(self.s.bars_limit)
         self.last_action = "FETCH"
         if r.status != 200 or not isinstance(r.body, dict):

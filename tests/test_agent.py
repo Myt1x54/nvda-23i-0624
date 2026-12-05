@@ -242,3 +242,30 @@ def test_offline_mode_never_builds_a_market_client(tmp_path):
                  dataset_path=str(CSV))
     a = Agent(s)
     assert a.client is None
+
+
+def test_make_train_uses_visible_replay_bars_and_agent_reloads(tmp_path, mock, monkeypatch):
+    """Spec: `make train` uses currently visible data during replay; a model promoted outside the loop serves next."""
+    from nvda import train_cli
+
+    srv, client = mock
+    a = make_agent(tmp_path, client)
+    a.on_waiting()
+    for _ in range(3):
+        step(srv, client, a)
+    visible_through = a.store.all_bars()[-1]["date"]
+    monkeypatch.setattr(policy, "GATE_BASELINE_TOLERANCE", 1.0)
+    monkeypatch.setattr(policy, "GATE_INCUMBENT_TOLERANCE", 1.0)
+    for k, v in {"DATA_MODE": "replay", "MARKET_API_URL": "http://testserver", "MARKET_API_TOKEN": "dev-token",
+                 "SESSION_ID": "mock-01"}.items():
+        monkeypatch.setenv(k, v)
+    out = train_cli.main(["--state", str(tmp_path / "st"), "--models", str(tmp_path / "models"),
+                          "--evidence", str(tmp_path / "ev"), "--csv", str(CSV)])
+    assert out["data_source"] == "state_store_visible_bars"
+    assert out["outcome"] == "promoted"
+    man = out["manifest"]
+    assert man["trained_through"] <= visible_through and man["data_version"].startswith("replay-visible-")
+    new_v = man["model_version"]
+    assert a.manifest["model_version"] != new_v
+    sess = step(srv, client, a)
+    assert client.get("/mock/state").json()["predictions"][sess["event_id"]]["model_version"] == new_v
