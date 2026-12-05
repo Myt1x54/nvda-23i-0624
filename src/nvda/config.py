@@ -51,8 +51,18 @@ class Settings(BaseSettings):
         """Replay must refuse to start without credentials (spec). Offline never needs them."""
         if self.data_mode != "replay":
             return []
-        missing = [k for k in ("market_api_url", "market_api_token", "session_id", "roll_no") if not getattr(self, k).strip()]
+        missing = [k for k in ("market_api_url", "market_api_token", "session_id", "roll_no")
+                   if is_placeholder(getattr(self, k))]
         return [f"missing {m.upper()}" for m in missing]
+
+
+PLACEHOLDER = "REPLACE_WITH_INSTRUCTOR_VALUE"
+
+
+def is_placeholder(v: str | None) -> bool:
+    """Empty or a documented placeholder (e.g. REPLACE_WITH_INSTRUCTOR_VALUE, <token>) counts as not configured."""
+    v = (v or "").strip()
+    return not v or v.upper().startswith("REPLACE") or v.upper() in {"CHANGEME", "TODO", "TBD"} or (v.startswith("<") and v.endswith(">"))
 
 
 @lru_cache

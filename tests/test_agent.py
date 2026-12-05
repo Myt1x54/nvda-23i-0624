@@ -212,6 +212,17 @@ def test_replay_without_credentials_refuses(tmp_path):
     assert a.state == "CONFIG_ERROR" and a.client is None
 
 
+def test_replay_with_placeholders_refuses(tmp_path):
+    """Instructor asked for placeholders until keys are issued: placeholders must count as missing (no API calls)."""
+    ph = "REPLACE_WITH_INSTRUCTOR_VALUE"
+    s = Settings(roll_no="23I-0624", data_mode="replay", market_api_url=ph, market_api_token=ph, session_id="<session>",
+                 evidence_path=str(tmp_path / "ev"), state_path=str(tmp_path / "st"), models_path=str(tmp_path / "m"))
+    assert s.replay_config_errors() == ["missing MARKET_API_URL", "missing MARKET_API_TOKEN", "missing SESSION_ID"]
+    a = Agent(s)
+    a.run()
+    assert a.state == "CONFIG_ERROR" and a.client is None
+
+
 def test_offline_mode_never_builds_a_market_client(tmp_path):
     s = Settings(data_mode="offline", market_api_url="http://should-not-be-used", market_api_token="x",
                  evidence_path=str(tmp_path / "ev"), state_path=str(tmp_path / "st"), models_path=str(tmp_path / "m"),

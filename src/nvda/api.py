@@ -49,6 +49,15 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="NVDA Market Intelligence", version="1.0", lifespan=lifespan)
 
 
+@app.get("/")
+def index():
+    a = _agent
+    return {"service": "NVDA Market Intelligence", "roll_no": get_settings().roll_no, "symbol": "NVDA",
+            "state": a.state if a else "STARTING",
+            "endpoints": ["/health", "/ready", "/prediction/latest", "/metrics", "/agent/status"],
+            "repo": "https://github.com/Myt1x54/nvda-23i-0624"}
+
+
 @app.get("/health")
 def health():
     return {"status": "ok", "roll_no": get_settings().roll_no}
