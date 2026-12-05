@@ -25,7 +25,8 @@ RETRAIN_COOLDOWN_EVENTS = 5
 # --- quality gate (D15) ---
 GATE_HOLDOUT = 60
 GATE_BASELINE_TOLERANCE = 0.005  # candidate Brier <= baseline Brier + tol
-GATE_INCUMBENT_TOLERANCE = 0.0   # candidate Brier <= incumbent Brier + tol
+GATE_INCUMBENT_TOLERANCE = 0.0   # candidate Brier <= incumbent Brier + tol (on rows unseen by the incumbent)
+GATE_MIN_OOS_ROWS = 20           # fewer unseen rows -> incumbent comparison skipped, baseline check still applies
 
 # --- unsafe input (D17) ---
 UNSAFE_RETURN_SIGMA = 15.0       # B7: 8 sigma abstained on a plausible move in the mock; abstention costs Brier 1

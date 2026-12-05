@@ -95,7 +95,7 @@ class Registry:
             "n_train": int(len(train)), "data_sha256": data_sha256, "data_version": data_version,
             "holdout_metrics": hold_metrics, "holdout_start": str(hold["date"].iloc[0]),
             "holdout_end": str(hold["date"].iloc[-1]), "created_utc": utcnow(),
-            "_eval_hold": hold,  # in-memory only
+            "_eval_hold": hold, "_p_hold": p_hold,  # in-memory only
         }
         (cdir / "candidate.json").write_text(json.dumps({k: v for k, v in info.items() if not k.startswith("_")}, indent=1))
         return info
@@ -106,24 +106,34 @@ class Registry:
         cm = cand["holdout_metrics"]
         checks: dict[str, Any] = {}
         y = hold["label"].astype(int).values
-        # incumbent on the same holdout (it may have seen these rows; that biases AGAINST the candidate = conservative)
+        # B8: compare with the incumbent ONLY on holdout rows the incumbent never saw (date >= its trained_through:
+        # the label of such a row uses a later close). In-sample rows would bias the gate against every candidate.
         inc = self.load_current()
-        inc_brier = None
+        inc_brier = cand_oos_brier = None
+        n_oos = 0
         if inc:
-            p_inc = inc[0].predict_proba_up(hold)
-            inc_brier = float(np.mean((p_inc - y) ** 2))
+            oos = (hold["date"] >= inc[1]["trained_through"]).values
+            n_oos = int(oos.sum())
+            if n_oos >= policy.GATE_MIN_OOS_ROWS:
+                inc_brier = float(np.mean((inc[0].predict_proba_up(hold[oos]) - y[oos]) ** 2))
+                cand_oos_brier = float(np.mean((cand["_p_hold"][oos] - y[oos]) ** 2))
         reloaded = load(Path(cand["candidate_dir"]) / "model.joblib")
         p_re = reloaded.predict_proba_up(hold)
         checks["probabilities_finite_in_range"] = bool(np.all(np.isfinite(p_re)) and p_re.min() >= 0 and p_re.max() <= 1)
         checks["artifact_hash_stable"] = sha256_file(Path(cand["candidate_dir"]) / "model.joblib") == cand["model_sha256"]
         checks["beats_baseline"] = cm["brier"] <= cm["baseline_brier"] + policy.GATE_BASELINE_TOLERANCE
-        checks["not_worse_than_incumbent"] = True if inc_brier is None else cm["brier"] <= inc_brier + policy.GATE_INCUMBENT_TOLERANCE
+        checks["not_worse_than_incumbent"] = (True if inc_brier is None
+                                              else cand_oos_brier <= inc_brier + policy.GATE_INCUMBENT_TOLERANCE)
         passed = all(checks.values())
         return {"passed": passed, "checks": checks, "candidate_brier": cm["brier"],
                 "baseline_brier": cm["baseline_brier"], "incumbent_brier": inc_brier,
+                "candidate_brier_on_incumbent_oos": cand_oos_brier, "incumbent_oos_rows": n_oos,
+                "incumbent_comparison": ("skipped_insufficient_oos_rows" if inc and inc_brier is None
+                                         else "compared" if inc else "no_incumbent"),
                 "incumbent_version": self.current_version(),
                 "criteria": {"baseline_tolerance": policy.GATE_BASELINE_TOLERANCE,
-                             "incumbent_tolerance": policy.GATE_INCUMBENT_TOLERANCE, "holdout": policy.GATE_HOLDOUT}}
+                             "incumbent_tolerance": policy.GATE_INCUMBENT_TOLERANCE, "holdout": policy.GATE_HOLDOUT,
+                             "min_incumbent_oos_rows": policy.GATE_MIN_OOS_ROWS}}
 
     # ---- promote / rollback ----
     def promote(self, cand: dict[str, Any], gate: dict[str, Any], mlflow_run_id: str | None = None) -> dict:
@@ -152,7 +162,8 @@ class Registry:
 
 
 def training_cycle(reg: Registry, df_valid: pd.DataFrame, data_sha256: str | None, data_version: str,
-                   evidence_dir: str | Path | None = None, kind: str = policy.MODEL_KIND) -> dict[str, Any]:
+                   evidence_dir: str | Path | None = None, kind: str = policy.MODEL_KIND,
+                   provenance: dict | None = None) -> dict[str, Any]:
     """train -> quality gate -> MLflow -> promote or reject. Used by `make train` and by the agent.
 
     Bootstrap: with no incumbent, if the chosen family fails the baseline check we fall back to the
@@ -163,7 +174,8 @@ def training_cycle(reg: Registry, df_valid: pd.DataFrame, data_sha256: str | Non
     gate = reg.quality_gate(cand)
     if not gate["passed"] and reg.current_version() is None and kind != "baseline":
         log.warning("bootstrap: %s failed gate %s, falling back to baseline family", kind, gate["checks"])
-        return training_cycle(reg, df_valid, data_sha256, data_version, evidence_dir, kind="baseline")
+        return training_cycle(reg, df_valid, data_sha256, data_version, evidence_dir, kind="baseline", provenance=provenance)
+    cand.update(provenance or {})
     decision = "promoted" if gate["passed"] else "rejected"
     run_id = log_mlflow(cand, gate, {"holdout": policy.GATE_HOLDOUT}, decision,
                         reg.next_version() if gate["passed"] else None)

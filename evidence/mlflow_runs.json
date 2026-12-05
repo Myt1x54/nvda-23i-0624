@@ -1,0 +1,63 @@
+[
+ {
+  "run_id": "cdb603a947b440099c9edf5d499667db",
+  "run_name": "v2-promoted",
+  "status": "FINISHED",
+  "start_time": 1796451091549,
+  "params": {
+   "holdout": "60",
+   "kind": "logreg",
+   "data_version": "v2",
+   "data_sha256": "6037638e0fd9636d2809a520d7210c8c74c55f47d76f0d87f249b85ff44acbd8",
+   "trained_through": "2018-02-07",
+   "n_train": "1209"
+  },
+  "metrics": {
+   "holdout_brier": 0.2419794229553312,
+   "holdout_log_loss": 0.676861173623457,
+   "holdout_accuracy": 0.5666666666666667,
+   "holdout_n": 60.0,
+   "holdout_up_rate": 0.5666666666666667,
+   "holdout_balanced_accuracy": 0.5,
+   "holdout_auc": 0.6436651583710408,
+   "holdout_baseline_brier": 0.2497546296296297,
+   "incumbent_brier": 0.24236649125907578
+  },
+  "tags": {
+   "decision": "promoted",
+   "model_version": "nvda-v2",
+   "model_sha256": "47edc02e157f758a7fc2dc4925763de1b6a26192ad42e4de900d0e1bfce5aec8",
+   "gate_passed": "True"
+  }
+ },
+ {
+  "run_id": "b11e0c29e7e3405b868494662fe8f588",
+  "run_name": "v1-promoted",
+  "status": "FINISHED",
+  "start_time": 1796451087138,
+  "params": {
+   "holdout": "60",
+   "kind": "logreg",
+   "data_version": "v1",
+   "data_sha256": "10ebbd437feb59d519a0e14bdbc80d3efd33d7c8be78af6c941a92814a10cf2a",
+   "trained_through": "2017-08-16",
+   "n_train": "1089"
+  },
+  "metrics": {
+   "holdout_brier": 0.24842812074230342,
+   "holdout_log_loss": 0.6899202111392911,
+   "holdout_accuracy": 0.5333333333333333,
+   "holdout_n": 60.0,
+   "holdout_up_rate": 0.5333333333333333,
+   "holdout_balanced_accuracy": 0.5,
+   "holdout_auc": 0.5669642857142857,
+   "holdout_baseline_brier": 0.25368518518518524
+  },
+  "tags": {
+   "decision": "promoted",
+   "model_version": "nvda-v1",
+   "model_sha256": "b93ae6345481592578e111a50168f13b2f873b1a5566437dccc16fda19aaa2bb",
+   "gate_passed": "True"
+  }
+ }
+]

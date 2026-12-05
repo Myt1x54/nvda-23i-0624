@@ -1,0 +1,52 @@
+{
+ "kind": "logreg",
+ "model_sha256": "47edc02e157f758a7fc2dc4925763de1b6a26192ad42e4de900d0e1bfce5aec8",
+ "trained_through": "2018-02-07",
+ "label_cutoff": "2018-02-06",
+ "n_train": 1209,
+ "data_sha256": "6037638e0fd9636d2809a520d7210c8c74c55f47d76f0d87f249b85ff44acbd8",
+ "data_version": "v2",
+ "holdout_metrics": {
+  "brier": 0.2419794229553312,
+  "log_loss": 0.676861173623457,
+  "accuracy": 0.5666666666666667,
+  "n": 60,
+  "up_rate": 0.5666666666666667,
+  "balanced_accuracy": 0.5,
+  "auc": 0.6436651583710408,
+  "baseline_brier": 0.2497546296296297
+ },
+ "holdout_start": "2017-11-09",
+ "holdout_end": "2018-02-06",
+ "created_utc": "2026-12-05T06:28:18Z",
+ "dataset_path": "/data/nvda.csv",
+ "dataset_file_sha256": "7d6111d0d9ec78b6b310038e1a65dd78ac76769dde5d3c96e46cdef531e17d48",
+ "dvc_file": "/data/nvda.csv.dvc",
+ "dvc_md5": "42b763422347afac23e5491c4f9b03a7",
+ "model_version": "nvda-v3",
+ "model_path": "/models/nvda-v3/model.joblib",
+ "promoted_utc": "2026-12-05T06:28:19Z",
+ "mlflow_run_id": "b6a1ea3a7dc14479b586e414b6df4874",
+ "gate": {
+  "passed": true,
+  "checks": {
+   "probabilities_finite_in_range": true,
+   "artifact_hash_stable": true,
+   "beats_baseline": true,
+   "not_worse_than_incumbent": true
+  },
+  "candidate_brier": 0.2419794229553312,
+  "baseline_brier": 0.2497546296296297,
+  "incumbent_brier": null,
+  "candidate_brier_on_incumbent_oos": null,
+  "incumbent_oos_rows": 0,
+  "incumbent_comparison": "skipped_insufficient_oos_rows",
+  "incumbent_version": "nvda-v2",
+  "criteria": {
+   "baseline_tolerance": 0.005,
+   "incumbent_tolerance": 0.0,
+   "holdout": 60,
+   "min_incumbent_oos_rows": 20
+  }
+ }
+}
