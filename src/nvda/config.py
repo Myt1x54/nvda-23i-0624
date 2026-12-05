@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     models_path: str = "/models"
     mlflow_tracking_uri: str = ""
     agent_enabled: bool = True
+    offline_locked: bool = False  # set by the validator, not from env
     http_timeout: float = 10.0
 
     @field_validator("data_mode")
@@ -38,6 +39,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _resolve_auto(self) -> "Settings":
+        if self.data_mode == "offline":
+            self.offline_locked = True  # explicit offline: runtime connection config is refused (never contacts API)
         if self.data_mode == "auto":
             creds = (self.market_api_url, self.market_api_token, self.session_id)
             self.data_mode = "offline" if any(is_placeholder(c) for c in creds) else "replay"

@@ -4,6 +4,23 @@ Predicts **P(NVDA next-session close > today's close)** once per completed sessi
 polls the instructor market API in replay mode, submits predictions and lifecycle evidence, detects drift,
 retrains, gates and promotes models. Research simulation only — **not investment advice, no trading.**
 
+## Live service (submission)
+| | |
+|---|---|
+| **Prediction API / app (Render)** | https://nvda-23i-0624.onrender.com |
+| **Repository** | https://github.com/Myt1x54/nvda-23i-0624 |
+| **Final code commit** | see "Final commit" at the end of this README |
+
+**Connecting the replay (instructor):** open the app link in a browser. While no replay server is configured a
+**Connect to the market replay server** popup appears: paste the server link (base URL, without `/v1`) and the
+token, press **Test** (the session ID is read from `GET /v1/session` and filled automatically), then
+**Connect & start**. The agent switches to replay mode immediately (no restart), polls, predicts and submits; the
+page shows agent state, the latest exact submitted envelope, receipts, model version, drift and counters, refreshed
+every 5 s. The link may also carry the values: `https://nvda-23i-0624.onrender.com/?market_api_url=<url>&token=<token>`.
+Once connected, changing the connection requires the current token; the token is never displayed, logged or
+written to evidence. Alternatively set `MARKET_API_URL`/`MARKET_API_TOKEN`/`SESSION_ID` as Render env vars or in
+`.env` for Compose (`DATA_MODE=auto` starts replay when all three are real values). Screenshots: `evidence/ui/`.
+
 ## Quick start
 ```bash
 cp .env.example .env            # instructor supplies MARKET_API_URL / MARKET_API_TOKEN / SESSION_ID for replay
@@ -26,6 +43,8 @@ Local mock replay (dev): `docker compose --profile dev up -d` with
 | `GET /prediction/latest` | last attempted envelope (404 before first) |
 | `GET /metrics` | Prometheus exposition (`nvda_*`) |
 | `GET /agent/status` | `{roll_no, last_event_id, state, last_action, model_version, drift_detected, last_receipt_id}` |
+| `GET /` | browser: status page + replay connection popup; JSON clients: service info incl. `source_commit` |
+| `GET/POST /config`, `POST /config/test` | runtime replay connection (D26); token never returned |
 
 Agent `state`: STARTING, CONFIG_ERROR, IDLE_OFFLINE, WAITING, PROCESSING, SUBMITTED, CLOSED, FINISHED, ERROR.
 `last_action`: FETCH, VALIDATE, DRIFT_CHECK, RETRAIN_REQUESTED, TRAIN, QUALITY_CHECK, PROMOTE, REJECT, PREDICT, SUBMIT, ABSTAIN, ERROR.
