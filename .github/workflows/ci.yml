@@ -11,7 +11,7 @@ permissions:
   packages: write
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/nvda-23i-0624
+  IMAGE: ghcr.io/myt1x54/nvda-23i-0624   # GHCR repository names must be lowercase (B6)
 
 jobs:
   test:
