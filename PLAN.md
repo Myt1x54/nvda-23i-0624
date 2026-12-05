@@ -7,7 +7,7 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 ## Stage 0 — Repo and plan (~10 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S0 | `git init`, `.gitignore` (.env, data cache, mlruns, __pycache__), `.env.example`, `requirements.txt`, `Makefile` stubs, folder skeleton | QC | `git status` shows no `.env` | ⏳ |
+| S0 | `git init`, `.gitignore` (.env, data cache, mlruns, __pycache__), `.env.example`, `requirements.txt`, `Makefile` stubs, folder skeleton | QC | `git status` shows no `.env` | ✅ |
 | S1 | Commit CLAUDE.md, PLAN.md, DECISIONS.md as **initial plan** (graded). Create GitHub repo `nvda-<ROLL_NO>`, push | Main | `git log --oneline` shows plan commit on remote | ⏳ |
 | S2 | Put dev CSV at `data/nvda.csv`; `dvc init` | Main | `python -c "import pandas as p;print(p.read_csv('data/nvda.csv').tail())"` | ⏳ |
 
