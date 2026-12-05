@@ -1,0 +1,10 @@
+evidence: /evidence  models: /models (2 manifests)
+events with a submission: 24
+status/reason: {('PREDICTED', 'OK'): 22, ('ABSTAINED', 'INVALID_DATA'): 2}
+gaps in event sequence: none
+events with differing payloads across attempts (must be none): none
+events without an accepted receipt: none
+drift checks: {'OK': 24}
+training/retrain: {'TRAIN:STARTED': 2, 'TRAIN:COMPLETED': 2, 'PROMOTE:SERVING': 2}
+errors: none
+VERIFY: all payloads OK

@@ -1,0 +1,31 @@
+11:57:35 build + up
+ Container chaos-alertmanager-1 Started 
+ Container chaos-app-1 Started 
+11:59:09 reached event=4 phase=OPEN preds=4
+11:59:09 CHAOS 1: graceful restart of app mid-session
+12:00:48 reached event=8 phase=OPEN preds=8
+12:00:48 CHAOS 2: market API outage 30s (mock paused)
+12:02:37 reached event=12 phase=OPEN preds=12
+12:02:37 CHAOS 3: corrupt current.json + restart app
+{"version": "nvda-v1", "previous": null, "updated_utc": "2026-12-05T06:57:50Z"}
+12:04:15 reached event=16 phase=OPEN preds=16
+12:04:15 CHAOS 4: hard kill app (SIGKILL) then start
+12:07:55 reached event=24 phase=FINISHED preds=24
+12:08:10 RESULT mock state:
+events 24 predictions 24 evidence 38
+Counter({('PREDICTED', 'OK'): 22, ('ABSTAINED', 'INVALID_DATA'): 2})
+missing []
+{'phase': 'FINISHED', 'event': 24, 'n_predictions': 24, 'n_evidence': 38}
+12:08:10 agent status:
+{"roll_no":"23I-0624","last_event_id":"evt-0024","state":"FINISHED","last_action":"FETCH","model_version":"nvda-v2","drift_detected":false,"last_receipt_id":"22e0d4c13867196ad0e43b82c9cc78f3","mode":"replay","retraining":false}
+12:08:10 agent events of interest:
+12:08:10 models:
+candidates
+current.json
+nvda-v1
+nvda-v2
+{"version": "nvda-v2", "previous": null, "updated_utc": "2026-12-05T07:03:01Z"}12:08:10 receipts:
+   27 /evidence/predictions.jsonl
+   38 /evidence/agent_receipts.jsonl
+   65 total
+12:08:11 done

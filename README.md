@@ -72,6 +72,7 @@ All commands run inside the deployment and never call the central API.
 * Depends on timely, correct bars from the market API; invalid as-of bars produce explicit abstentions.
 * Drift thresholds are fixed heuristics (per-feature PSI p99: ret_1 0.85, abs_ret 0.80, vol_rel 1.70; Brier margin 0.03)
   and need ≥20 bars / ≥15 matured labels.
+* Live (Render free, D21): https://nvda-23i-0624.onrender.com/health
 * Render free hosting (D21): ephemeral disk and sleep-on-idle; mitigated by self-ping + cron and by re-training from
   event bars after a restart (B11). Local evidence on Render is lost on restart; central receipts are the record.
 * Single-instance agent (SQLite); not horizontally scalable for submissions by design (exactly-once per event).
