@@ -111,6 +111,40 @@ def test_restart_mid_session_on_empty_disk_still_predicts(tmp_path, mock):
     assert a.model is not None
 
 
+def test_wrong_token_is_config_error_and_never_submits(tmp_path, mock):
+    srv, client = mock
+    s = Settings(roll_no="23I-0624", data_mode="replay", market_api_url="http://testserver", market_api_token="WRONG",
+                 session_id="mock-01", evidence_path=str(tmp_path / "ev"), state_path=str(tmp_path / "st"),
+                 models_path=str(tmp_path / "models"), dataset_path=str(CSV), mlflow_tracking_uri="", poll_seconds=0.01)
+    a = Agent(s, client=MarketClient("http://testserver", "WRONG", http=client))
+    import threading
+    threading.Timer(0.5, a.stop).start()
+    a.run_replay()  # must return cleanly when stopped, not crash
+    assert a.state == "CONFIG_ERROR"
+    assert client.get("/mock/state").json()["n_predictions"] == 0
+    assert "WRONG" not in (tmp_path / "ev" / "agent_events.jsonl").read_text()
+
+
+def test_bars_outage_and_mismatched_snapshot_never_submit(tmp_path, mock, monkeypatch):
+    srv, client = mock
+    a = make_agent(tmp_path, client)
+    a.on_waiting()
+    sess = client.post("/mock/advance").json()
+    while sess["phase"] != "OPEN":
+        sess = client.post("/mock/advance").json()
+    from nvda.market_client import Response as Resp
+    monkeypatch.setattr(a.client, "bars", lambda limit: Resp(500, None, "boom"))
+    a.on_open(sess)
+    assert client.get("/mock/state").json()["n_predictions"] == 0  # no fabricated prediction on outage
+    stale = {"session_id": sess["session_id"], "event_id": "evt-9999", "as_of": "1999-01-01", "bars": []}
+    monkeypatch.setattr(a.client, "bars", lambda limit: Resp(200, stale, None))
+    a.on_open(sess)
+    assert client.get("/mock/state").json()["n_predictions"] == 0  # snapshot for another event is discarded
+    monkeypatch.undo()
+    a.on_open(sess)  # recovers on the next poll
+    assert client.get("/mock/state").json()["predictions"][sess["event_id"]]["status"] == "PREDICTED"
+
+
 def test_transient_503_is_retried_with_identical_payload(tmp_path, mock):
     srv, client = mock
     srv.CFG["fail_503_every"] = 1

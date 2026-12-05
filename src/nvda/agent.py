@@ -105,25 +105,32 @@ class Agent:
 
     # ------------------------------------------------------------------ main loop
     def run(self) -> None:
-        M.AGENT_UP.set(1)
-        try:
-            if self.s.data_mode == "offline":
-                self.run_offline()
-            else:
-                errs = self.s.replay_config_errors()
-                if errs:
-                    self.state = "CONFIG_ERROR"
-                    self.trace("ERROR", "CONFIG_ERROR", {"errors": errs}, central=False)
-                    log.error("replay mode refused to start: %s", errs)
-                    return
-                threading.Thread(target=self.evidence_loop, daemon=True, name="evidence").start()
-                self.run_replay()
-        except Exception as e:  # noqa: BLE001
-            log.exception("agent crashed")
-            self.state = "ERROR"
-            self.trace("ERROR", "CRASH", {"error": repr(e)}, central=False)
-        finally:
-            M.AGENT_UP.set(0)
+        """Supervisor: an unexpected crash is logged as evidence and the loop restarts (B12), never stays dead."""
+        if self.s.data_mode != "offline":
+            errs = self.s.replay_config_errors()
+            if errs:
+                self.state = "CONFIG_ERROR"
+                self.trace("ERROR", "CONFIG_ERROR", {"errors": errs}, central=False)
+                log.error("replay mode refused to start: %s", errs)
+                return
+            threading.Thread(target=self.evidence_loop, daemon=True, name="evidence").start()
+        backoff = 5.0
+        while not self._stop.is_set():
+            M.AGENT_UP.set(1)
+            try:
+                if self.s.data_mode == "offline":
+                    self.run_offline()
+                else:
+                    self.run_replay()
+                return  # FINISHED or stopped
+            except Exception as e:  # noqa: BLE001
+                log.exception("agent crashed; restarting in %.0fs", backoff)
+                self.state = "ERROR"
+                self.trace("ERROR", "CRASH_RESTART", {"error": repr(e), "restart_in_s": backoff}, central=False)
+            finally:
+                M.AGENT_UP.set(0)
+            self._stop.wait(backoff)
+            backoff = min(backoff * 2, 60.0)
 
     def stop(self) -> None:
         self._stop.set()

@@ -38,7 +38,11 @@ class Registry:
     # ---- pointers ----
     def _pointer(self) -> dict:
         p = self.root / "current.json"
-        return json.loads(p.read_text()) if p.exists() else {}
+        try:
+            return json.loads(p.read_text()) if p.exists() else {}
+        except (OSError, ValueError) as e:  # B12: corrupt pointer -> behave as "no serving model", never crash
+            log.error("corrupt current.json: %r", e)
+            return {}
 
     def current_version(self) -> str | None:
         return self._pointer().get("version")
@@ -50,15 +54,30 @@ class Registry:
         p = self.root / version / "manifest.json"
         return json.loads(p.read_text()) if p.exists() else None
 
+    def _load_version(self, version: str) -> tuple[DirectionModel, dict] | None:
+        try:
+            man = self.manifest(version)
+            if not man:
+                return None
+            path = self.root / man["model_version"] / "model.joblib"
+            if sha256_file(path) != man["model_sha256"]:
+                log.error("hash mismatch for %s", path)
+                return None
+            return load(path), man
+        except Exception as e:  # noqa: BLE001 - B12: missing/corrupt artifact must never kill the agent
+            log.error("cannot load model %s: %r", version, e)
+            return None
+
     def load_current(self) -> tuple[DirectionModel, dict] | None:
-        man = self.manifest()
-        if not man:
-            return None
-        path = self.root / man["model_version"] / "model.joblib"
-        if sha256_file(path) != man["model_sha256"]:
-            log.error("hash mismatch for %s", path)
-            return None
-        return load(path), man
+        """Serving model; if it is missing/corrupt/tampered, fall back to the previous promoted version (D16).
+        None -> caller abstains MODEL_UNAVAILABLE or retrains from available bars."""
+        ptr = self._pointer()
+        if ptr.get("version") and (got := self._load_version(ptr["version"])):
+            return got
+        if ptr.get("previous") and (got := self._load_version(ptr["previous"])):
+            log.warning("serving model %s unusable, falling back to previous %s", ptr.get("version"), ptr["previous"])
+            return got
+        return None
 
     def next_version(self) -> str:
         nums = [int(p.name.split("-v")[1]) for p in self.root.glob("nvda-v*") if p.name.split("-v")[1].isdigit()]

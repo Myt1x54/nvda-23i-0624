@@ -73,6 +73,22 @@ def test_rollback_and_tampered_artifact(tmp_path, df, monkeypatch):
     assert reg.load_current() is None  # hash check refuses to serve -> agent abstains MODEL_UNAVAILABLE
 
 
+def test_broken_serving_artifact_falls_back_to_previous(tmp_path, df, monkeypatch):
+    """B12: deleted/corrupt current model -> previous promoted version serves; corrupt pointer -> None, no crash."""
+    monkeypatch.setattr(policy, "GATE_BASELINE_TOLERANCE", 1.0)
+    monkeypatch.setattr(policy, "GATE_INCUMBENT_TOLERANCE", 1.0)
+    reg = Registry(tmp_path)
+    training_cycle(reg, df, None, "t1")
+    training_cycle(reg, frame(520, seed=9), None, "t2")
+    (tmp_path / "nvda-v2" / "model.joblib").unlink()
+    _, man = reg.load_current()
+    assert man["model_version"] == "nvda-v1"
+    (tmp_path / "nvda-v2" / "manifest.json").write_text("{not json")
+    assert reg.load_current()[1]["model_version"] == "nvda-v1"
+    (tmp_path / "current.json").write_text("garbage")
+    assert reg.load_current() is None and reg.current_version() is None
+
+
 def test_incumbent_compared_only_on_rows_it_never_saw(tmp_path, monkeypatch):
     monkeypatch.setattr(policy, "GATE_BASELINE_TOLERANCE", 1.0)
     big = frame(560, seed=21)
