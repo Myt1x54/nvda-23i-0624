@@ -62,18 +62,18 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 |---|---|---|---|---|
 | S25 | Full end-to-end mock replay with drift scenario → evidence exported (promotion + rejection traces, receipts, manifest) | Main | `evidence/` contains all jsonl + manifest | ✅ |
 | S26 | README.md, DECISIONS.md final, `challenge.md`, `prompts.jsonl` + reflection, `submission.json` | Main | `python -m json.tool submission.json` | ⏳ |
-| S27 | Fresh clone → `docker compose up --build -d` → `make test`; final push, record SHA | Main | all green from clean clone | ⏳ |
+| S27 | Fresh clone → `docker compose up --build -d` → `make test`; final push, record SHA | Main | all green from clean clone | ✅ fresh clone 47a63bd: build 3m05s, 56 passed, endpoints OK |
 
 ## Stage 7b — Replay hosting (discuss when we get here)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S27b | Choose a host that runs the Compose stack unattended for ≥1 week with persistent volumes. The user suggested Render free tier; compare it against alternatives at this stage | Main | `/health` reachable for 24h; agent polling logs | ⏳ |
+| S27b | Choose a host that runs the Compose stack unattended for ≥1 week with persistent volumes. The user suggested Render free tier; compare it against alternatives at this stage | Main | `/health` reachable for 24h; agent polling logs | ✅ decided: Render free + self-ping + cron (D21); deploy when replay date is announced |
 
 ## Stage 8 — Kubernetes bonus (optional, if time)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S28 | `k8s/` deployment with liveness/readiness probes, service, PVC | QC | `kubectl -n nvda get pods` Ready | ⏳ |
-| S29 | HPA or manual scale demo (`kubectl scale --replicas=3`), evidence saved | QC | 3 pods Ready | ⏳ |
+| S28 | `k8s/` deployment with liveness/readiness probes, service, PVC | QC | `kubectl -n nvda get pods` Ready | ✅ kind: pod Ready, probes, 3 PVCs bound (evidence/k8s) |
+| S29 | HPA or manual scale demo (`kubectl scale --replicas=3`), evidence saved | QC | 3 pods Ready | ✅ replaced by persistence + self-heal demo: single replica by design (exactly-once submissions, SQLite RWO), scale 0→1 reloads nvda-v1 with no retrain, deleted pod recreated |
 
 ## Evolution log
 - 2026-12-05: initial plan created.

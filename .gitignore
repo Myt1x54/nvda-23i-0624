@@ -26,3 +26,4 @@ mlflow.db
 .claude/settings.local.json
 .env.*
 !.env.example
+k8s/secret.yaml

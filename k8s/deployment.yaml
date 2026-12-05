@@ -1,0 +1,85 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nvda-app
+  namespace: nvda
+  labels:
+    app: nvda-app
+spec:
+  replicas: 1
+  # Single writer: SQLite state and exactly-once submissions.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: nvda-app
+  template:
+    metadata:
+      labels:
+        app: nvda-app
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: app
+          image: nvda-app:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: nvda-config
+            - secretRef:
+                name: nvda-secrets
+                optional: true
+          volumeMounts:
+            - name: evidence
+              mountPath: /evidence
+            - name: state
+              mountPath: /state
+            - name: models
+              mountPath: /models
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 36
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+      volumes:
+        - name: evidence
+          persistentVolumeClaim:
+            claimName: nvda-evidence
+        - name: state
+          persistentVolumeClaim:
+            claimName: nvda-state
+        - name: models
+          persistentVolumeClaim:
+            claimName: nvda-models

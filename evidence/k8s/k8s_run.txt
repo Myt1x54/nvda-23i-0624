@@ -1,0 +1,66 @@
+# kind cluster mlops, namespace nvda — 2026-12-05T07:05:22Z
+$ kubectl get nodes
+NAME                  STATUS   ROLES           AGE   VERSION
+mlops-control-plane   Ready    control-plane   21d   v1.37.0
+
+$ kubectl -n nvda get deploy,pods,pvc,svc -o wide
+NAME                       READY   UP-TO-DATE   AVAILABLE   AGE   CONTAINERS   IMAGES           SELECTOR
+deployment.apps/nvda-app   1/1     1            1           49s   app          nvda-app:local   app=nvda-app
+
+NAME                            READY   STATUS    RESTARTS   AGE   IP            NODE                  NOMINATED NODE   READINESS GATES
+pod/nvda-app-578468576d-q2n5d   1/1     Running   0          20s   10.244.0.11   mlops-control-plane   <none>           <none>
+
+NAME                                  STATUS   VOLUME                                     CAPACITY   ACCESS MODES   STORAGECLASS   VOLUMEATTRIBUTESCLASS   AGE   VOLUMEMODE
+persistentvolumeclaim/nvda-evidence   Bound    pvc-ed022f49-e6d4-4291-b427-77a0ae8142c8   1Gi        RWO            standard       <unset>                 49s   Filesystem
+persistentvolumeclaim/nvda-models     Bound    pvc-043790a6-239f-43a7-aa33-9af675c8aa69   1Gi        RWO            standard       <unset>                 49s   Filesystem
+persistentvolumeclaim/nvda-state      Bound    pvc-4e497749-1f2b-4e58-8e79-21d250d62158   1Gi        RWO            standard       <unset>                 49s   Filesystem
+
+NAME               TYPE        CLUSTER-IP   EXTERNAL-IP   PORT(S)    AGE   SELECTOR
+service/nvda-app   ClusterIP   10.96.34.1   <none>        8000/TCP   49s   app=nvda-app
+
+$ kubectl -n nvda describe deploy nvda-app (probes/strategy)
+Replicas:           1 desired | 1 updated | 1 total | 1 available | 0 unavailable
+StrategyType:       Recreate
+    Image:      nvda-app:local
+    Liveness:   http-get http://:http/health delay=0s timeout=5s period=15s #success=1 #failure=3
+    Readiness:  http-get http://:http/ready delay=0s timeout=5s period=10s #success=1 #failure=3
+    Startup:    http-get http://:http/health delay=0s timeout=1s period=5s #success=1 #failure=36
+  Available      True    MinimumReplicasAvailable
+
+$ GET /health (in-cluster, pod/nvda-app-578468576d-q2n5d)
+{"status":"ok","roll_no":"23I-0624"}
+
+$ GET /ready (in-cluster, pod/nvda-app-578468576d-q2n5d)
+{"ready":true,"model_version":"nvda-v1","state":"IDLE_OFFLINE"}
+
+$ GET /agent/status (in-cluster, pod/nvda-app-578468576d-q2n5d)
+{"roll_no":"23I-0624","last_event_id":null,"state":"IDLE_OFFLINE","last_action":"PREDICT","model_version":"nvda-v1","drift_detected":false,"last_receipt_id":null,"mode":"offline","retraining":false}
+
+$ GET /prediction/latest (in-cluster, pod/nvda-app-578468576d-q2n5d)
+{"schema_version":"1.0","roll_no":"23I-0624","session_id":"offline","event_id":null,"symbol":"NVDA","as_of":"2018-02-07","target_date":null,"status":"PREDICTED","direction":"UP","probability_up":0.585912,"model_version":"nvda-v1","model_sha256":"47edc02e157f758a7fc2dc4925763de1b6a26192ad42e4de900d0e1bfce5aec8","trained_through":"2018-02-07","data_sha256":"6037638e0fd9636d2809a520d7210c8c74c55f47d76f0d87f249b85ff44acbd8","drift_detected":false,"reason_code":"OK"}
+
+$ metrics
+nvda_drift_detected 0.0
+
+current.json before restart: {"version": "nvda-v1", "previous": null, "updated_utc": "2026-12-05T07:04:45Z"}
+TRAIN events before: 2
+
+== persistence test: scale to 0, then back to 1 (new pod, same PVCs)
+deployment.apps/nvda-app scaled
+pod/nvda-app-578468576d-q2n5d condition met
+deployment.apps/nvda-app scaled
+Waiting for deployment "nvda-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "nvda-app" successfully rolled out
+old pod/nvda-app-578468576d-q2n5d -> new pod/nvda-app-578468576d-d4n4s
+current.json after restart:  {"version": "nvda-v1", "previous": null, "updated_utc": "2026-12-05T07:04:45Z"}
+model dirs: candidates current.json nvda-v1 
+TRAIN events after (persisted log; unchanged => no retrain, model reloaded from PVC): 2
+ready after restart: {"ready":true,"model_version":"nvda-v1","state":"IDLE_OFFLINE"}
+
+== self-healing: delete the pod, ReplicaSet recreates it
+pod "nvda-app-578468576d-d4n4s" deleted from nvda namespace
+Waiting for deployment "nvda-app" rollout to finish: 0 of 1 updated replicas are available...
+Waiting for deployment "nvda-app" rollout to finish: 0 of 1 updated replicas are available...
+deployment "nvda-app" successfully rolled out
+NAME                        READY   STATUS    RESTARTS   AGE
+nvda-app-578468576d-qgvwh   1/1     Running   0          6s
