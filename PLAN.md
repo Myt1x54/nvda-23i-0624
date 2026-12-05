@@ -37,7 +37,7 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 |---|---|---|---|---|
 | S12 | `Dockerfile` (python:3.12-slim, non-root, healthcheck) | QC | `docker build -t nvda .` | ✅ |
 | S13 | `compose.yaml`: app, mlflow, named volumes, env_file; `make test`/`make train` run inside container | QC | `docker compose up --build -d && curl localhost:8000/health` | ✅ |
-| S14 | `.github/workflows/ci.yml`: pytest → docker build → push GHCR (`GITHUB_TOKEN`) on main | QC | Actions tab green; package visible on GHCR | ⏳ |
+| S14 | `.github/workflows/ci.yml`: pytest → docker build → push GHCR (`GITHUB_TOKEN`) on main | QC | Actions tab green; package visible on GHCR | ✅ |
 
 ## Stage 5 — Autonomous agent (core of grade, ~50 min)
 | # | Step | Who | Verify | Status |
@@ -54,7 +54,7 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
 | S22 | `monitoring/prometheus.yml` + `alerts.yml` (drift, validation failures, submission failures, app down) | QC | Prometheus targets page: app UP | ✅ |
-| S23 | Alertmanager → Slack (webhook injected from env at container start, never in Git) | QC | Real Slack message; redacted screenshot in `evidence/slack/` | ⏳ |
+| S23 | Alertmanager → Slack (webhook injected from env at container start, never in Git) | QC | Real Slack message; redacted screenshot in `evidence/slack/` | ✅ |
 | S24 | Grafana provisioned datasource + dashboard (data quality, drift, submissions, latency, model lifecycle) | QC | Dashboard loads with live panels | ✅ |
 
 ## Stage 7 — Docs, evidence, submission (~20 min)

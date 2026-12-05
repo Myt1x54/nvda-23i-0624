@@ -66,3 +66,6 @@ Each entry: decision, then the reason. Thresholds marked *(initial)* are fixed b
 - **R1** Daily direction is close to random, so the skill over baseline may be small. Mitigation: select by Brier, and the gate never deploys a model worse than the baseline.
 - **R2** The 4-hour time limit. Mitigation: core features first, Kubernetes last, and quick-coder for boilerplate.
 - **R3** The deadline gets missed during a retrain. Mitigation: retraining runs in a separate thread, and prediction uses the in-memory incumbent.
+
+- **B10** In the second mock replay, evt-0001 was never predicted. The mock was reset and the app restarted at the same moment, so the event opened and closed (7 s window) before the agent finished its bootstrap. This is a test-harness artifact, not an agent bug: in the real replay the app is up before the session starts. Mitigation kept: the agent polls every 5 s and bootstraps from the stored model, so it is ready within one poll.
+- **D20** Slack: workspace `nvda-23i-0624`, channel `#all-nvda-23i-0624`, app `nvda-alertmanager` (incoming webhook). The instructors were invited to the workspace by email. Evidence: `evidence/slack/` (webhook URL never shown).
