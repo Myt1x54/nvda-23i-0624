@@ -8,29 +8,29 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
 | S0 | `git init`, `.gitignore` (.env, data cache, mlruns, __pycache__), `.env.example`, `requirements.txt`, `Makefile` stubs, folder skeleton | QC | `git status` shows no `.env` | ✅ |
-| S1 | Commit CLAUDE.md, PLAN.md, DECISIONS.md as **initial plan** (graded). Create GitHub repo `nvda-<ROLL_NO>`, push | Main | `git log --oneline` shows plan commit on remote | ⏳ |
-| S2 | Put dev CSV at `data/nvda.csv`; `dvc init` | Main | `python -c "import pandas as p;print(p.read_csv('data/nvda.csv').tail())"` | ⏳ |
+| S1 | Commit CLAUDE.md, PLAN.md, DECISIONS.md as **initial plan** (graded). Create GitHub repo `nvda-<ROLL_NO>`, push | Main | `git log --oneline` shows plan commit on remote | ✅ |
+| S2 | Put dev CSV at `data/nvda.csv`; `dvc init` | Main | `python -c "import pandas as p;print(p.read_csv('data/nvda.csv').tail())"` | ✅ |
 
 ## Stage 1 — Data pipeline + versioning (~25 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S3 | `data.py`: load CSV / bars JSON, normalize types, validate (OHLC rules, finite, positive, int volume ≥0, unique sorted dates), split valid/invalid rows with reasons, canonical `data_sha256` | Main | `pytest tests/test_data.py` | ⏳ |
-| S4 | Tests: data quality (null close, dup date, negative volume, bad OHLC, fractional volume), canonical hash matches spec reference | Main | `pytest tests/test_data.py -q` | ⏳ |
-| S5 | DVC: snapshot v1 = CSV minus last 120 rows, v2 = full CSV; local remote `dvc-storage/` committed; hashes in `evidence/data_versions.json` | Main | `dvc status && dvc pull` from clean clone | ⏳ |
+| S3 | `data.py`: load CSV / bars JSON, normalize types, validate (OHLC rules, finite, positive, int volume ≥0, unique sorted dates), split valid/invalid rows with reasons, canonical `data_sha256` | Main | `pytest tests/test_data.py` | ✅ |
+| S4 | Tests: data quality (null close, dup date, negative volume, bad OHLC, fractional volume), canonical hash matches spec reference | Main | `pytest tests/test_data.py -q` | ✅ |
+| S5 | DVC: snapshot v1 = CSV minus last 120 rows, v2 = full CSV; local remote `dvc-storage/` committed; hashes in `evidence/data_versions.json` | Main | `dvc status && dvc pull` from clean clone | ✅ |
 
 ## Stage 2 — Model + MLflow (~35 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S6 | `features.py`: causal features (lagged returns, rolling vol, range, volume z-score, MA ratios); label = next close > close; last row unlabeled | Main | `pytest tests/test_leakage.py` | ⏳ |
-| S7 | `model.py`: walk-forward (expanding window) eval of baseline (60-label UP rate), logistic regression, HistGradientBoosting; metrics Brier, log-loss, accuracy, balanced acc, AUC; pick by Brier | Main | `python -m nvda.model --eval` prints table | ⏳ |
+| S6 | `features.py`: causal features (lagged returns, rolling vol, range, volume z-score, MA ratios); label = next close > close; last row unlabeled | Main | `pytest tests/test_leakage.py` | ✅ |
+| S7 | `model.py`: walk-forward (expanding window) eval of baseline (60-label UP rate), logistic regression, HistGradientBoosting; metrics Brier, log-loss, accuracy, balanced acc, AUC; pick by Brier | Main | `python -m nvda.model --eval` prints table | ✅ |
 | S8 | `registry.py` + `train_cli.py`: train → save `model.joblib` + manifest (version, sha256, trained_through, data_sha256, DVC rev, MLflow run id, metrics) → log run to MLflow; two runs (v1, v2 snapshots) | Main | `make train` then MLflow UI shows 2 runs | ⏳ |
-| S9 | Tests: leakage (no feature uses t+1; trained_through ≤ as_of), model save/load/hash stable | Main | `pytest -q` | ⏳ |
+| S9 | Tests: leakage (no feature uses t+1; trained_through ≤ as_of), model save/load/hash stable | Main | `pytest -q` | ✅ |
 
 ## Stage 3 — REST API + metrics (~20 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
 | S10 | `metrics.py` (all required metrics) + `api.py` with 5 endpoints; offline mode predicts on CSV tail at startup | Main | `curl localhost:8000/ready` → 200 | ⏳ |
-| S11 | Prediction envelope builder + contract tests (direction rule, probability range, abstention shape, reason codes) | Main | `pytest tests/test_contract.py` | ⏳ |
+| S11 | Prediction envelope builder + contract tests (direction rule, probability range, abstention shape, reason codes) | Main | `pytest tests/test_contract.py` | ✅ |
 
 ## Stage 4 — Docker + Compose + CI (~25 min)
 | # | Step | Who | Verify | Status |
@@ -77,3 +77,6 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 
 ## Evolution log
 - 2026-12-05: initial plan created.
+- 2026-12-05 ~11:40: slow network → pip/Docker downloads are the bottleneck. Wrote Stage 3-6 code ahead while installs ran;
+  base image `nvda-deps:local` snapshotted from the test container (Dockerfile `ARG BASE`) to avoid re-downloading wheels.
+  Monitoring image pulls paused to give tests bandwidth. S7 result: shrunk logreg Brier 0.2484 vs baseline 0.2509 (+1.0% skill).

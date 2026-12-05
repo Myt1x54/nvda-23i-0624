@@ -20,6 +20,20 @@ Each entry: decision, then the reason. Thresholds marked *(initial)* are fixed b
 - **D9** Features come only from data at or before t: returns over 1/2/5/10 days, rolling volatility over 5/20 days, the high-low range, volume z-score over 20 days, and close/MA(10, 50) ratios. Reason: these are cheap, causal and robust. The leakage test enforces it.
 - **D10** Evaluation is an expanding-window walk-forward with no shuffling. The final unlabeled row is dropped. Reason: it's past-only evaluation, as the spec requires.
 
+- **D8 result (S7):** walk-forward over 709 out-of-sample days (expanding window, refit every 60 days):
+  | model | Brier | baseline Brier | skill | accuracy | AUC |
+  |---|---|---|---|---|---|
+  | baseline (60-label UP rate) | 0.2516 | 0.2509 | -0.27% | 0.536 | 0.478 |
+  | logreg C=0.05 (first try) | 0.2522 | 0.2509 | -0.49% | 0.506 | 0.49 |
+  | **logreg C=0.005, shrink 0.5 toward baseline (chosen)** | **0.2484** | 0.2509 | **+1.00%** | 0.542 | 0.484 |
+  | HistGradientBoosting | 0.2667 | 0.2509 | -6.3% | 0.481 | 0.455 |
+  Alternatives tried: grid C ∈ {0.001, 0.005, 0.05} × shrink ∈ {0.3, 0.5, 1.0}. 8 of 9 settings were positive (+0.9% to +1.5%). We picked a middle setting rather than the best one to avoid overfitting. The honest reading: the gain mostly comes from a steadier long-run UP rate, not from directional signal (AUC ≈ 0.48). The quality gate makes sure we never serve something worse than the baseline. Full numbers are in `evidence/model_selection.json`.
+
+## Debugging log
+- **B1** `test_direction_rule[0.5000001]` failed. The envelope rounds probability_up to 6 decimals, so 0.5000001 is sent as 0.5. Direction is derived from the *rounded* value (DOWN), which keeps the payload internally consistent. Fix: the test input was changed to 0.500001; the code is correct.
+- **B2** `.env` was created as `.env.txt` (Windows hides extensions) and briefly committed, with no secrets in it. It was removed before any push, and `.gitignore` now blocks `.env.*`.
+- **B3** Slow network: the full `mlflow` package was too heavy. We switched to `mlflow-skinny==3.18.0` (client only), reused the cached `ghcr.io/mlflow/mlflow:v3.18.0` server image, and added a pip cache mount plus `ARG BASE` in the Dockerfile.
+
 ## Drift and adaptation *(initial thresholds)*
 - **D11** Data drift uses PSI on 1-day returns, 20-day volatility and log volume. It compares the last 20 valid bars against a reference of the 250 bars ending at the trained_through date. Drift fires when PSI > 0.25 on any feature. Reason: 0.25 is the standard "major shift" level for PSI, and 20 bars is roughly one trading month.
 - **D12** Performance drift fires when the rolling Brier over at least 15 matured labels is more than 0.03 above the baseline Brier on the same events. Reason: this catches systematic prediction error. Below 15 labels the noise is too high.

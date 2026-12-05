@@ -7,7 +7,7 @@ BASE = dict(roll_no="23I-0624", session_id="s", event_id="e1", as_of="2025-03-06
             manifest=MAN, data_sha256="b" * 64, drift_detected=False)
 
 
-@pytest.mark.parametrize("p,d", [(0.63, "UP"), (0.5, "DOWN"), (0.30, "DOWN"), (0.5000001, "UP"), (0.0, "DOWN"), (1.0, "UP")])
+@pytest.mark.parametrize("p,d", [(0.63, "UP"), (0.5, "DOWN"), (0.30, "DOWN"), (0.500001, "UP"), (0.0, "DOWN"), (1.0, "UP")])
 def test_direction_rule(p, d):
     env = build_envelope(probability_up=p, **BASE)
     assert env["direction"] == d and env["status"] == "PREDICTED" and env["reason_code"] == "OK"

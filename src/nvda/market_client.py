@@ -27,10 +27,10 @@ def parse_deadline(s: str | None) -> float | None:
 
 
 class MarketClient:
-    def __init__(self, base_url: str, token: str, timeout: float = 10.0, transport: httpx.BaseTransport | None = None):
+    def __init__(self, base_url: str, token: str, timeout: float = 10.0, http: httpx.Client | None = None):
         self.base = base_url.rstrip("/")
-        self.http = httpx.Client(base_url=self.base, timeout=timeout, transport=transport,
-                                 headers={"Authorization": f"Bearer {token}"})
+        self.http = http or httpx.Client(base_url=self.base, timeout=timeout)
+        self.http.headers["Authorization"] = f"Bearer {token}"
 
     def _req(self, method: str, path: str, **kw) -> Response:
         try:

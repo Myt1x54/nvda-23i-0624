@@ -20,6 +20,7 @@ from nvda.features import FEATURES, build_dataset, training_rows
 
 BASELINE_WINDOW = 60
 CLIP = (0.05, 0.95)
+SHRINK = 0.5  # D8: final p = base + SHRINK * (p_logreg - base); chosen from a small walk-forward grid
 
 
 def baseline_prob(labels: pd.Series | np.ndarray) -> float:
@@ -31,7 +32,7 @@ def baseline_prob(labels: pd.Series | np.ndarray) -> float:
 
 def make_model(kind: str):
     if kind == "logreg":
-        return make_pipeline(StandardScaler(), LogisticRegression(C=0.05, max_iter=1000))
+        return make_pipeline(StandardScaler(), LogisticRegression(C=0.005, max_iter=1000))
     if kind == "hgb":
         return HistGradientBoostingClassifier(
             max_depth=3, learning_rate=0.03, max_iter=150, min_samples_leaf=40, l2_regularization=1.0, random_state=0
@@ -58,6 +59,8 @@ class DirectionModel:
         if self.kind == "baseline":
             return np.full(len(X), self.base_p)
         p = self.est.predict_proba(X[FEATURES].values)[:, 1]
+        if self.kind == "logreg":
+            p = self.base_p + SHRINK * (p - self.base_p)
         return np.clip(p, 0.02, 0.98)
 
 
