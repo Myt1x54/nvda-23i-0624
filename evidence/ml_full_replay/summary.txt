@@ -1,0 +1,19 @@
+Full ML lifecycle replay, 2026-12-05 ~13:00 (PKT), code f9a2c9d, isolated containers, mock market only.
+Instructor-style env with NO DATA_MODE (ROLL_NO, MARKET_API_URL, MARKET_API_TOKEN, SESSION_ID): auto mode resolved to replay.
+Mock: 40 events, distribution shift from event 15 (volatility x3, volume x4), 2 malformed events.
+
+Lifecycle (agent_events.jsonl):
+  startup     TRAIN (no serving model, 750 visible bars) -> QUALITY_CHECK PASS -> PROMOTE nvda-v1
+  evt-0028    DRIFT_CHECK DETECTED (PSI 1.0356) -> RETRAIN_REQUESTED -> TRAIN -> QUALITY_CHECK PASS
+              (candidate Brier 0.2506 vs baseline 0.2600) -> PROMOTE nvda-v1 -> nvda-v2
+  evt-0033    DRIFT_CHECK DETECTED (PSI 1.2019) -> retrain -> PASS (0.2473 vs 0.2545) -> PROMOTE nvda-v3
+  evt-0038    DRIFT_CHECK DETECTED (PSI 1.9154) -> retrain -> PASS (0.2505 vs 0.2556) -> PROMOTE nvda-v4
+  (DETECTED on evt-0029/30/34-37/39/40 did not retrain: 5-event cooldown)
+Submitted payload model_version by event: evt-0001 nvda-v1, evt-0029 nvda-v2, evt-0034 nvda-v3, evt-0039 nvda-v4
+
+make diagnose:
+  events with a submission: 40; PREDICTED/OK 38, ABSTAINED/INVALID_DATA 2
+  gaps: none; differing payloads across attempts: none; events without accepted receipt: none; errors: none
+  drift checks: OK 29, DETECTED 11; TRAIN:COMPLETED 4, PROMOTE:SERVING 4
+  scorecard: coverage 1.0, accuracy 0.5263, model Brier 0.2534 vs baseline 0.2593, skill 0.0455
+  VERIFY: all payloads OK (data_sha256 recomputed from raw snapshots, no leakage, direction rule, model hash, receipts)

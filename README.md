@@ -107,9 +107,9 @@ All commands run inside the deployment and never call the central API.
 ## Final commit
 | | |
 |---|---|
-| **Final code commit (SHA)** | `752783882fef894852993d3fe4eb7589e039498b` |
-| CI on that commit | GitHub Actions `ci` run #16: tests, then image build and push to `ghcr.io/myt1x54/nvda-23i-0624:7527838…` succeeded |
+| **Final code commit (SHA)** | `f9a2c9dd3cb34b200cf5d8805469e49b8e95d053` |
+| CI on that commit | GitHub Actions `ci` run #19: tests, then image build and push to `ghcr.io/myt1x54/nvda-23i-0624:f9a2c9d…` (passing) |
 | Deployed on Render | https://nvda-23i-0624.onrender.com (`GET /` with `Accept: application/json` reports `source_commit`) |
 
 A commit cannot contain its own SHA, so this README section is added in a documentation-only commit directly
-after the final code commit. No source, threshold or policy file changes after `7527838`.
+after the final code commit. No source, threshold or policy file changes after `f9a2c9d`.
