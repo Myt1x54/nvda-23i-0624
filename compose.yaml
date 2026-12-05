@@ -86,8 +86,12 @@ services:
       MOCK_CSV: /data/nvda.csv
       MOCK_TOKEN: dev-token
       MOCK_SESSION: mock-01
-      MOCK_WARMUP: "1000"
-      MOCK_EVENTS: "40"
+      MOCK_WARMUP: ${MOCK_WARMUP:-1000}
+      MOCK_EVENTS: ${MOCK_EVENTS:-40}
+      MOCK_WINDOW: ${MOCK_WINDOW:-20}
+      MOCK_GAP: ${MOCK_GAP:-3}
+      MOCK_POLL: ${MOCK_POLL:-2}
+      MOCK_SHIFT_FROM: ${MOCK_SHIFT_FROM:-15}
     ports: ["9000:9000"]
     volumes: ["./data:/data:ro"]
 

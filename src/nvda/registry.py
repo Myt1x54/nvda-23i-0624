@@ -183,6 +183,18 @@ def log_mlflow(cand: dict, gate: dict, params: dict, decision: str, model_versio
     uri = os.getenv("MLFLOW_TRACKING_URI")
     if not uri:
         return None
+    # B5: never let tracking block training/polling. Fast health probe + capped client retries.
+    os.environ.setdefault("MLFLOW_HTTP_REQUEST_MAX_RETRIES", "1")
+    os.environ.setdefault("MLFLOW_HTTP_REQUEST_TIMEOUT", "10")
+    if uri.startswith("http"):
+        try:
+            import httpx
+
+            if httpx.get(uri.rstrip("/") + "/health", timeout=2.0).status_code != 200:
+                raise RuntimeError("unhealthy")
+        except Exception as e:  # noqa: BLE001
+            log.warning("MLflow unreachable (%s); skipping tracking for this run", e)
+            return None
     try:
         import mlflow
 
