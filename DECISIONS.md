@@ -34,8 +34,14 @@ Each entry: decision, then the reason. Thresholds marked *(initial)* are fixed b
 - **B2** `.env` was created as `.env.txt` (Windows hides extensions) and briefly committed, with no secrets in it. It was removed before any push, and `.gitignore` now blocks `.env.*`.
 - **B3** Slow network: the full `mlflow` package was too heavy. We switched to `mlflow-skinny==3.18.0` (client only), reused the cached `ghcr.io/mlflow/mlflow:v3.18.0` server image, and added a pip cache mount plus `ARG BASE` in the Dockerfile.
 
+- **B4** In offline mode the first container run reported `drift_detected: true` on clean dev data, a false alarm. Diagnosis, measured on rolling historical windows:
+  1. PSI with 10 bins and n=20 had a no-change median of 2.1, because empty bins clipped to 1e-4 add about 1.5 each.
+  2. Raw log-volume trends over 5 years.
+  3. `vol_20` is autocorrelated.
+  Fixes: Laplace smoothing, 5 bins, stationary features, per-feature p99 thresholds, and a reference window that doesn't overlap the recent one. After the fix, the dev data gives statistic 0.41, so no drift. `tests/test_drift.py` covers a no-overlap check, a synthetic shift being detected, and the minimum-sample rule.
+
 ## Drift and adaptation *(initial thresholds)*
-- **D11** Data drift uses PSI on 1-day returns, 20-day volatility and log volume. It compares the last 20 valid bars against a reference of the 250 bars ending at the trained_through date. Drift fires when PSI > 0.25 on any feature. Reason: 0.25 is the standard "major shift" level for PSI, and 20 bars is roughly one trading month.
+- **D11 (revised after calibration, see B4)** Data drift uses PSI with 5 reference-quantile bins and Laplace smoothing on three *stationary* features: 1-day log return, absolute return, and log volume relative to its own trailing 60-day mean. The recent window is the last 20 valid bars. The reference is up to 250 bars ending at trained_through and never overlaps the recent window. Per-feature thresholds are the 99th percentile of the no-change PSI distribution measured on the dev history: ret_1 0.85, abs_ret 0.80, vol_rel 1.70. Drift fires when max(PSI_k / threshold_k) > 1. Reason: this gives roughly a 2–3% false-alarm rate on clean history, while a synthetic ×3 volatility / ×4 volume shift scores 0.88 / 1.10 / 2.64, all above threshold. The textbook value of 0.25 is meaningless with n=20: under no change the expected PSI is already about 0.4.
 - **D12** Performance drift fires when the rolling Brier over at least 15 matured labels is more than 0.03 above the baseline Brier on the same events. Reason: this catches systematic prediction error. Below 15 labels the noise is too high.
 - **D13** Malformed data counts as a data-quality failure (a metric plus an alert), not as drift. Reason: the spec says so explicitly.
 - **D14** Every new actionable drift alert triggers a retrain, with a cooldown of one retrain per 5 events. If there are fewer than 300 valid labeled rows, the attempt is recorded as `BLOCKED` and retried automatically on later events. Reason: this meets the mandatory-retrain rule without thrashing.

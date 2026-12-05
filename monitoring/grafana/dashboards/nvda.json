@@ -140,7 +140,7 @@
   {
    "id": 5,
    "type": "timeseries",
-   "title": "Drift PSI by feature (threshold 0.25)",
+   "title": "Drift PSI by feature (thresholds ret_1 0.85, abs_ret 0.80, vol_rel 1.70)",
    "datasource": {
     "type": "prometheus",
     "uid": "prom"

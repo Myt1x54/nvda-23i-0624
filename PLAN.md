@@ -23,19 +23,19 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 |---|---|---|---|---|
 | S6 | `features.py`: causal features (lagged returns, rolling vol, range, volume z-score, MA ratios); label = next close > close; last row unlabeled | Main | `pytest tests/test_leakage.py` | ✅ |
 | S7 | `model.py`: walk-forward (expanding window) eval of baseline (60-label UP rate), logistic regression, HistGradientBoosting; metrics Brier, log-loss, accuracy, balanced acc, AUC; pick by Brier | Main | `python -m nvda.model --eval` prints table | ✅ |
-| S8 | `registry.py` + `train_cli.py`: train → save `model.joblib` + manifest (version, sha256, trained_through, data_sha256, DVC rev, MLflow run id, metrics) → log run to MLflow; two runs (v1, v2 snapshots) | Main | `make train` then MLflow UI shows 2 runs | ⏳ |
+| S8 | `registry.py` + `train_cli.py`: train → save `model.joblib` + manifest (version, sha256, trained_through, data_sha256, DVC rev, MLflow run id, metrics) → log run to MLflow; two runs (v1, v2 snapshots) | Main | `make train` then MLflow UI shows 2 runs | ✅ |
 | S9 | Tests: leakage (no feature uses t+1; trained_through ≤ as_of), model save/load/hash stable | Main | `pytest -q` | ✅ |
 
 ## Stage 3 — REST API + metrics (~20 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S10 | `metrics.py` (all required metrics) + `api.py` with 5 endpoints; offline mode predicts on CSV tail at startup | Main | `curl localhost:8000/ready` → 200 | ⏳ |
+| S10 | `metrics.py` (all required metrics) + `api.py` with 5 endpoints; offline mode predicts on CSV tail at startup | Main | `curl localhost:8000/ready` → 200 | ✅ |
 | S11 | Prediction envelope builder + contract tests (direction rule, probability range, abstention shape, reason codes) | Main | `pytest tests/test_contract.py` | ✅ |
 
 ## Stage 4 — Docker + Compose + CI (~25 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S12 | `Dockerfile` (python:3.12-slim, non-root, healthcheck) | QC | `docker build -t nvda .` | ⏳ |
+| S12 | `Dockerfile` (python:3.12-slim, non-root, healthcheck) | QC | `docker build -t nvda .` | ✅ |
 | S13 | `compose.yaml`: app, mlflow, named volumes, env_file; `make test`/`make train` run inside container | QC | `docker compose up --build -d && curl localhost:8000/health` | ⏳ |
 | S14 | `.github/workflows/ci.yml`: pytest → docker build → push GHCR (`GITHUB_TOKEN`) on main | QC | Actions tab green; package visible on GHCR | ⏳ |
 
@@ -46,7 +46,7 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 | S16 | `store.py` (SQLite) + `evidence.py` (jsonl): persist payload *before* POST, receipts, raw snapshots, one decision per event | Main | restart test passes | ⏳ |
 | S17 | `market_client.py`: bearer auth, retries for 429/503/timeouts within deadline, no retry on 401/403/409/422 | Main | `pytest tests/test_client.py` | ⏳ |
 | S18 | `agent.py` loop: WAITING/OPEN/CLOSED/FINISHED, event identity check, validate → drift → predict/abstain → submit → evidence; matured-label settlement; model hot-reload | Main | compose `--profile dev` run completes full mock replay | ⏳ |
-| S19 | `drift.py`: PSI data drift + rolling Brier performance drift with min samples | Main | `pytest tests/test_drift.py` | ⏳ |
+| S19 | `drift.py`: PSI data drift + rolling Brier performance drift with min samples | Main | `pytest tests/test_drift.py` | ✅ |
 | S20 | Retrain in background thread → quality gate → promote or reject; blocked-if-insufficient-data with auto-resume; rollback to previous version | Main | `pytest tests/test_promotion.py` (promote + reject + fallback cases) | ⏳ |
 | S21 | Duplicate/idempotence tests: repeated poll ≠ new event, identical retry, 409 handling, restart keeps accepted decision | Main | `pytest -q` all green | ⏳ |
 

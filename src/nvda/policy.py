@@ -4,11 +4,14 @@ so runtime configuration cannot change drift or promotion criteria during replay
 MODEL_KIND = "logreg"            # D8: chosen by walk-forward Brier (see evidence/model_selection.json)
 
 # --- data drift (D11) ---
-PSI_FEATURES = ["ret_1", "vol_20", "log_volume"]
-PSI_REFERENCE_WINDOW = 250       # bars ending at trained_through
+# Per-feature thresholds = 99th percentile of the no-change PSI distribution on the dev history
+# (rolling 250-bar reference vs next 20 bars, 5 bins, Laplace smoothing); see DECISIONS.md D11 / B4.
+PSI_THRESHOLDS = {"ret_1": 0.85, "abs_ret": 0.80, "vol_rel": 1.70}
+PSI_FEATURES = list(PSI_THRESHOLDS)
+PSI_REFERENCE_WINDOW = 250       # bars ending at trained_through, never overlapping the recent window
 PSI_RECENT_WINDOW = 20           # most recent valid bars
-PSI_BINS = 10
-PSI_THRESHOLD = 0.25
+PSI_BINS = 5
+PSI_THRESHOLD = 1.0              # on the normalized statistic max_k(PSI_k / threshold_k)
 
 # --- performance drift (D12) ---
 PERF_MIN_MATURED = 15

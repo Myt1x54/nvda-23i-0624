@@ -12,7 +12,7 @@ groups:
         labels: { severity: warning }
         annotations:
           summary: "NVDA drift detected - automatic retraining initiated"
-          description: "PSI or rolling-Brier drift above frozen threshold (see DECISIONS.md D11/D12)."
+          description: "PSI (per-feature p99 thresholds) or rolling-Brier drift above frozen threshold (DECISIONS.md D11/D12)."
       - alert: NvdaSubmissionFailures
         expr: increase(nvda_submission_failures_total[10m]) > 0
         labels: { severity: critical }
