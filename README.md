@@ -21,6 +21,11 @@ Once connected, changing the connection requires the current token; the token is
 written to evidence. Alternatively set `MARKET_API_URL`/`MARKET_API_TOKEN`/`SESSION_ID` as Render env vars or in
 `.env` for Compose (`DATA_MODE=auto` starts replay when all three are real values). Screenshots: `evidence/ui/`.
 
+**One limitation:** Render's free disk is wiped whenever the service restarts. If Render restarts the app during
+the replay week, the connection would need to be entered again in the popup. Setting the three values
+(`MARKET_API_URL`, `MARKET_API_TOKEN`, `SESSION_ID`) as Render environment variables avoids that. The keep-alive
+pings (in-app self-ping, GitHub Actions cron, cron-job.org every 10 min) make restarts unlikely.
+
 ## Quick start
 ```bash
 cp .env.example .env            # instructor supplies MARKET_API_URL / MARKET_API_TOKEN / SESSION_ID for replay
@@ -93,6 +98,8 @@ All commands run inside the deployment and never call the central API.
 * Drift thresholds are fixed heuristics (per-feature PSI p99: ret_1 0.85, abs_ret 0.80, vol_rel 1.70; Brier margin 0.03)
   and need ≥20 bars / ≥15 matured labels.
 * Live (Render free, D21): https://nvda-23i-0624.onrender.com/health
+* Render free disk is ephemeral: after a Render restart the popup connection must be re-entered unless the three
+  connection values are set as Render environment variables (see "Live service").
 * Render free hosting (D21): ephemeral disk and sleep-on-idle; mitigated by self-ping + cron and by re-training from
   event bars after a restart (B11). Local evidence on Render is lost on restart; central receipts are the record.
 * Single-instance agent (SQLite); not horizontally scalable for submissions by design (exactly-once per event).
