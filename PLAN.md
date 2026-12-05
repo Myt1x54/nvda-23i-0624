@@ -36,31 +36,31 @@ Time budget: 240 min. Kubernetes is bonus and goes last.
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
 | S12 | `Dockerfile` (python:3.12-slim, non-root, healthcheck) | QC | `docker build -t nvda .` | ✅ |
-| S13 | `compose.yaml`: app, mlflow, named volumes, env_file; `make test`/`make train` run inside container | QC | `docker compose up --build -d && curl localhost:8000/health` | ⏳ |
+| S13 | `compose.yaml`: app, mlflow, named volumes, env_file; `make test`/`make train` run inside container | QC | `docker compose up --build -d && curl localhost:8000/health` | ✅ |
 | S14 | `.github/workflows/ci.yml`: pytest → docker build → push GHCR (`GITHUB_TOKEN`) on main | QC | Actions tab green; package visible on GHCR | ⏳ |
 
 ## Stage 5 — Autonomous agent (core of grade, ~50 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S15 | `mock_market/server.py`: session phases, bars, predictions (201/200/409/422), agent-events, scenario switches (malformed row, repaired bar, volatility/return shift, 503/429) | Main | `pytest tests/test_mock.py` | ⏳ |
-| S16 | `store.py` (SQLite) + `evidence.py` (jsonl): persist payload *before* POST, receipts, raw snapshots, one decision per event | Main | restart test passes | ⏳ |
-| S17 | `market_client.py`: bearer auth, retries for 429/503/timeouts within deadline, no retry on 401/403/409/422 | Main | `pytest tests/test_client.py` | ⏳ |
-| S18 | `agent.py` loop: WAITING/OPEN/CLOSED/FINISHED, event identity check, validate → drift → predict/abstain → submit → evidence; matured-label settlement; model hot-reload | Main | compose `--profile dev` run completes full mock replay | ⏳ |
+| S15 | `mock_market/server.py`: session phases, bars, predictions (201/200/409/422), agent-events, scenario switches (malformed row, repaired bar, volatility/return shift, 503/429) | Main | `pytest tests/test_mock.py` | ✅ |
+| S16 | `store.py` (SQLite) + `evidence.py` (jsonl): persist payload *before* POST, receipts, raw snapshots, one decision per event | Main | restart test passes | ✅ |
+| S17 | `market_client.py`: bearer auth, retries for 429/503/timeouts within deadline, no retry on 401/403/409/422 | Main | `pytest tests/test_client.py` | ✅ |
+| S18 | `agent.py` loop: WAITING/OPEN/CLOSED/FINISHED, event identity check, validate → drift → predict/abstain → submit → evidence; matured-label settlement; model hot-reload | Main | compose `--profile dev` run completes full mock replay | ✅ |
 | S19 | `drift.py`: PSI data drift + rolling Brier performance drift with min samples | Main | `pytest tests/test_drift.py` | ✅ |
-| S20 | Retrain in background thread → quality gate → promote or reject; blocked-if-insufficient-data with auto-resume; rollback to previous version | Main | `pytest tests/test_promotion.py` (promote + reject + fallback cases) | ⏳ |
-| S21 | Duplicate/idempotence tests: repeated poll ≠ new event, identical retry, 409 handling, restart keeps accepted decision | Main | `pytest -q` all green | ⏳ |
+| S20 | Retrain in background thread → quality gate → promote or reject; blocked-if-insufficient-data with auto-resume; rollback to previous version | Main | `pytest tests/test_promotion.py` (promote + reject + fallback cases) | ✅ |
+| S21 | Duplicate/idempotence tests: repeated poll ≠ new event, identical retry, 409 handling, restart keeps accepted decision | Main | `pytest -q` all green | ✅ |
 
 ## Stage 6 — Monitoring + Slack (~25 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S22 | `monitoring/prometheus.yml` + `alerts.yml` (drift, validation failures, submission failures, app down) | QC | Prometheus targets page: app UP | ⏳ |
+| S22 | `monitoring/prometheus.yml` + `alerts.yml` (drift, validation failures, submission failures, app down) | QC | Prometheus targets page: app UP | ✅ |
 | S23 | Alertmanager → Slack (webhook injected from env at container start, never in Git) | QC | Real Slack message; redacted screenshot in `evidence/slack/` | ⏳ |
-| S24 | Grafana provisioned datasource + dashboard (data quality, drift, submissions, latency, model lifecycle) | QC | Dashboard loads with live panels | ⏳ |
+| S24 | Grafana provisioned datasource + dashboard (data quality, drift, submissions, latency, model lifecycle) | QC | Dashboard loads with live panels | ✅ |
 
 ## Stage 7 — Docs, evidence, submission (~20 min)
 | # | Step | Who | Verify | Status |
 |---|---|---|---|---|
-| S25 | Full end-to-end mock replay with drift scenario → evidence exported (promotion + rejection traces, receipts, manifest) | Main | `evidence/` contains all jsonl + manifest | ⏳ |
+| S25 | Full end-to-end mock replay with drift scenario → evidence exported (promotion + rejection traces, receipts, manifest) | Main | `evidence/` contains all jsonl + manifest | ✅ |
 | S26 | README.md, DECISIONS.md final, `challenge.md`, `prompts.jsonl` + reflection, `submission.json` | Main | `python -m json.tool submission.json` | ⏳ |
 | S27 | Fresh clone → `docker compose up --build -d` → `make test`; final push, record SHA | Main | all green from clean clone | ⏳ |
 

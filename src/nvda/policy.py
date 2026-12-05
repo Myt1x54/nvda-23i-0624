@@ -28,4 +28,4 @@ GATE_BASELINE_TOLERANCE = 0.005  # candidate Brier <= baseline Brier + tol
 GATE_INCUMBENT_TOLERANCE = 0.0   # candidate Brier <= incumbent Brier + tol
 
 # --- unsafe input (D17) ---
-UNSAFE_RETURN_SIGMA = 8.0
+UNSAFE_RETURN_SIGMA = 15.0       # B7: 8 sigma abstained on a plausible move in the mock; abstention costs Brier 1
